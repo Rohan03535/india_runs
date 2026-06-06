@@ -64,7 +64,7 @@ def main():
     parser.add_argument('--skip-evidence', action='store_true')
     args = parser.parse_args()
 
-    from src.ltr import build_feature_matrix
+    from src.ltr import build_feature_matrix, N_FEATURES
 
     print(f"Workers: {args.workers} (of {cpu_count()} CPUs)")
     print("Reading candidates...")
@@ -127,9 +127,22 @@ def main():
     print(f"  Honeypots: {honeypot_arr.sum()}")
     print(f"  Behavioral: mean={behavioral_arr.mean():.3f}")
 
-    # Build feature matrix (35 features)
-    print("\nBuilding feature matrix (35 features)...")
-    X = build_feature_matrix(all_features, behavioral_arr, company_arr, trajectory_arr)
+    # Load TF-IDF scores if available (feature 36)
+    tfidf_arr = None
+    tfidf_path = ARTIFACTS / 'tfidf_scores.npy'
+    if tfidf_path.exists():
+        raw = np.load(tfidf_path)
+        mn, mx = raw.min(), raw.max()
+        if mx > mn:
+            tfidf_arr = (raw - mn) / (mx - mn)
+        else:
+            tfidf_arr = np.full_like(raw, 0.5)
+        tfidf_arr = tfidf_arr.astype(np.float32)
+        print(f"  TF-IDF scores loaded")
+
+    # Build feature matrix (35 or 36 features)
+    print(f"\nBuilding feature matrix ({N_FEATURES} features)...")
+    X = build_feature_matrix(all_features, behavioral_arr, company_arr, trajectory_arr, tfidf_arr)
     print(f"  Feature matrix: {X.shape}")
 
     # Save all artifacts

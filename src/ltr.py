@@ -72,6 +72,9 @@ FEATURE_NAMES = [
 
     # NOTE: behavioral_mult intentionally EXCLUDED from LTR features.
     # Applied multiplicatively in rank.py as separate availability gate.
+
+    # --- TF-IDF semantic score (precomputed, fast fallback when no BGE) ---
+    'tfidf_score',          # [35] normalized TF-IDF cosine similarity to JD
 ]
 
 N_FEATURES = len(FEATURE_NAMES)
@@ -130,6 +133,7 @@ def features_to_vector(feats: dict, behavioral_mult: float = 0.0,
         float(feats.get('ml_consistency', 0.0)),
         float(min(feats.get('scale_depth', 0), 6)),
         float(feats.get('has_scale_mention', False)),  # has_prod_scale
+        float(feats.get('tfidf_score', 0.5)),          # TF-IDF JD similarity
     ], dtype=np.float32)
     return vec
 
@@ -139,6 +143,7 @@ def build_feature_matrix(
     behavioral_mults: np.ndarray,
     company_scores: Optional[np.ndarray] = None,
     trajectory_scores: Optional[np.ndarray] = None,
+    tfidf_scores: Optional[np.ndarray] = None,
 ) -> np.ndarray:
     """Build (N, N_FEATURES) matrix for all candidates."""
     n = len(all_features)
@@ -147,6 +152,10 @@ def build_feature_matrix(
         cq = float(company_scores[i]) if company_scores is not None else 0.5
         tr = float(trajectory_scores[i]) if trajectory_scores is not None else 0.5
         beh = float(behavioral_mults[i])
+        # Inject TF-IDF score as a feature
+        if tfidf_scores is not None:
+            feats = dict(feats)  # shallow copy to avoid mutating cached dict
+            feats['tfidf_score'] = float(tfidf_scores[i])
         X[i] = features_to_vector(feats, beh, cq, tr)
     return X
 

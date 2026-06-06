@@ -142,12 +142,14 @@ def main():
             print(f"  BM25 done in {time.time()-t2:.1f}s")
 
     # ------------------------------------------------------------------ #
-    # 5. Semantic similarity (dense retrieval)                            #
+    # 5. Semantic similarity (dense retrieval or TF-IDF fallback)        #
     # ------------------------------------------------------------------ #
     cosine_sim_norm = None
     emb_path = arts / 'embeddings.npy'
+    tfidf_path = arts / 'tfidf_scores.npy'
+
     if emb_path.exists():
-        print("Loading embeddings and encoding JD...")
+        print("Loading BGE-small embeddings and encoding JD...")
         t3 = time.time()
         embeddings = np.load(emb_path)
 
@@ -158,9 +160,21 @@ def main():
 
         cosine_sim = embeddings @ jd_vec
         cosine_sim_norm = ((cosine_sim + 1) / 2).astype(np.float32)
-        print(f"  Semantic similarity done in {time.time()-t3:.1f}s")
+        print(f"  BGE semantic similarity done in {time.time()-t3:.1f}s")
+
+    elif tfidf_path.exists():
+        print("Loading TF-IDF similarity (BGE fallback)...")
+        raw = np.load(tfidf_path)
+        # Normalize to [0, 1]
+        mn, mx = raw.min(), raw.max()
+        if mx > mn:
+            cosine_sim_norm = (raw - mn) / (mx - mn)
+        else:
+            cosine_sim_norm = np.full_like(raw, 0.5)
+        cosine_sim_norm = cosine_sim_norm.astype(np.float32)
+        print(f"  TF-IDF similarity loaded (max={raw.max():.4f})")
     else:
-        print("INFO: embeddings.npy not found — semantic signal skipped")
+        print("INFO: No semantic signal found (run precompute_tfidf.py)")
 
     # ------------------------------------------------------------------ #
     # 6. Combine all signals                                              #
@@ -173,24 +187,35 @@ def main():
     #   Behavioral    — availability gate (multiplicative)
 
     if ltr_scores is not None:
-        # Start with LTR as backbone
+        # LTR ensemble is the dominant signal — be conservative about blending
         combined = ltr_scores.copy()
 
-        # Blend cross-encoder (strong for top-K precision)
+        # Cross-encoder: major boost for top-K precision (when available)
         if ce_scores is not None:
-            # CE scored only top-10K; for unscored, use neutral = 0.5 * ltr
             ce_fill = np.where(ce_scores > 0, ce_scores, 0.5)
-            combined = 0.55 * combined + 0.35 * ce_fill + \
-                       (0.10 * bm25_scores if bm25_scores is not None else 0)
-        elif bm25_scores is not None:
-            combined = 0.85 * combined + 0.15 * bm25_scores
-
-        # Blend cosine if available
-        if cosine_sim_norm is not None:
-            if ce_scores is not None:
-                combined = 0.80 * combined + 0.20 * cosine_sim_norm
+            if bm25_scores is not None and cosine_sim_norm is not None:
+                combined = 0.50 * combined + 0.35 * ce_fill + \
+                           0.08 * bm25_scores + 0.07 * cosine_sim_norm
+            elif bm25_scores is not None:
+                combined = 0.55 * combined + 0.37 * ce_fill + 0.08 * bm25_scores
+            elif cosine_sim_norm is not None:
+                combined = 0.55 * combined + 0.35 * ce_fill + 0.10 * cosine_sim_norm
             else:
-                combined = 0.85 * combined + 0.15 * cosine_sim_norm
+                combined = 0.60 * combined + 0.40 * ce_fill
+
+        elif cosine_sim_norm is not None and bm25_scores is not None:
+            # BGE + BM25 (no CE)
+            combined = 0.82 * combined + 0.10 * cosine_sim_norm + 0.08 * bm25_scores
+
+        elif cosine_sim_norm is not None:
+            # BGE only — strong semantic signal
+            combined = 0.85 * combined + 0.15 * cosine_sim_norm
+
+        elif bm25_scores is not None:
+            # BM25 only — small blend (doesn't always help)
+            combined = 0.92 * combined + 0.08 * bm25_scores
+
+        # else: pure LTR (no blending)
 
     else:
         # Fallback: interpretable weighted sum

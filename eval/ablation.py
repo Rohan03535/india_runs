@@ -125,7 +125,15 @@ def main():
         except Exception as e:
             print(f"BM25 load failed: {e}")
 
-    # Embeddings
+    # TF-IDF fallback (fast semantic signal)
+    tfidf_norm = None
+    if (ARTS / 'tfidf_scores.npy').exists():
+        raw = np.load(ARTS / 'tfidf_scores.npy')
+        mn, mx = raw.min(), raw.max()
+        if mx > mn:
+            tfidf_norm = ((raw - mn) / (mx - mn)).astype(np.float32)
+
+    # Embeddings (BGE-small, if available)
     cosine_norm = None
     if (ARTS / 'embeddings.npy').exists():
         try:
@@ -173,10 +181,13 @@ def main():
     configs = []
     co_norm_v = np.clip((co - 0.1) / 0.8, 0, 1)
 
-    # 1. Cosine only (naive baseline)
+    # 1. TF-IDF similarity (fast baseline)
+    if tfidf_norm is not None:
+        configs.append(("1. TF-IDF similarity (fast semantic baseline)", tfidf_norm))
+
+    # 1b. Cosine only (naive baseline if embeddings available)
     if cosine_norm is not None:
-        configs.append(("1. Cosine similarity only (naive baseline)",
-                        cosine_norm))
+        configs.append(("1b. BGE-small cosine similarity (naive baseline)", cosine_norm))
 
     # 2. Evidence only
     configs.append(("2. Evidence score only", ev))
