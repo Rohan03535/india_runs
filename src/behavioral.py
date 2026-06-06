@@ -12,8 +12,16 @@ availability.
 
 from datetime import date
 
-# Reference date for recency calculations (today)
+# Reference date — keep fixed so ranking is reproducible
 REFERENCE_DATE = date(2026, 6, 5)
+
+# ML-relevant skill names for assessment score signal
+ML_SKILL_KEYWORDS = {
+    'machine learning', 'deep learning', 'nlp', 'natural language',
+    'information retrieval', 'search', 'ranking', 'recommendation',
+    'python', 'pytorch', 'tensorflow', 'xgboost', 'statistics',
+    'data science', 'ml', 'ai',
+}
 
 
 def compute_behavioral_multiplier(signals):
@@ -101,5 +109,29 @@ def compute_behavioral_multiplier(signals):
         mult *= 1.01
     elif avg_hours > 120:
         mult *= 0.96    # Very slow responder
+
+    # ---- 9. Skill assessment scores (platform-verified, not self-reported) ----
+    # Candidates who have taken and scored well on ML assessments are more reliable
+    assessments = signals.get('skill_assessment_scores', {})
+    ml_scores = []
+    for skill_name, score in assessments.items():
+        skill_lower = skill_name.lower()
+        if any(kw in skill_lower for kw in ML_SKILL_KEYWORDS):
+            ml_scores.append(float(score))
+    if ml_scores:
+        avg_ml_score = sum(ml_scores) / len(ml_scores)
+        # High assessment scores → slight bonus (max 1.05 at perfect 100)
+        mult *= 1.0 + 0.0005 * avg_ml_score   # 0→1.0, 100→1.05
+
+    # ---- 10. GitHub activity (engineering signal) ---------------------------
+    github = float(signals.get('github_activity_score', -1))
+    if github >= 70:
+        mult *= 1.04    # Active open-source contributor
+    elif github >= 40:
+        mult *= 1.01
+    elif github == -1:
+        pass            # No GitHub linked — neutral
+    elif github < 10:
+        mult *= 0.99    # Linked but barely active — very mild penalty
 
     return max(0.3, min(1.4, mult))
