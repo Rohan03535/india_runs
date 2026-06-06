@@ -235,14 +235,19 @@ def main():
         configs.append(("11. LTR Ensemble + Cross-encoder + BM25",
                         combo * beh))
 
-    # 12. Full hybrid (all signals)
-    if ltr_norm is not None and ce_norm is not None and cosine_norm is not None:
+    # 12. LTR + BGE + BM25 (no CE — best combo per ablation)
+    if ltr_norm is not None and cosine_norm is not None and bm25_scores is not None:
+        combo = 0.82 * ltr_norm + 0.10 * cosine_norm + 0.08 * bm25_scores
+        configs.append(("12. LTR + BGE + BM25 (no CE, current best)",
+                        combo * beh))
+
+    # 13. Full hybrid (LTR + BGE + BM25 + CE as 5% tie-breaker)
+    if ltr_norm is not None and cosine_norm is not None and ce_norm is not None:
         ce_fill = np.where(ce_norm > 0, ce_norm, 0.5)
-        combo = 0.55 * ltr_norm + 0.25 * ce_fill
-        if bm25_scores is not None:
-            combo += 0.10 * bm25_scores
-        combo += 0.10 * cosine_norm
-        configs.append(("12. FULL HYBRID (LTR+CE+BM25+Cosine)",
+        combo = 0.82 * ltr_norm + 0.10 * cosine_norm + 0.08 * bm25_scores \
+                if bm25_scores is not None else 0.87 * ltr_norm + 0.13 * cosine_norm
+        combo = 0.95 * combo + 0.05 * ce_fill
+        configs.append(("13. LTR + BGE + BM25 + CE 5% tie-breaker (SUBMISSION)",
                         combo * beh))
 
     # ---- Evaluate all ----

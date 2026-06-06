@@ -190,32 +190,10 @@ def main():
         # LTR ensemble is the dominant signal — be conservative about blending
         combined = ltr_scores.copy()
 
-        # Cross-encoder: major boost for top-K precision (when available)
-        if ce_scores is not None:
-            ce_fill = np.where(ce_scores > 0, ce_scores, 0.5)
-            if bm25_scores is not None and cosine_sim_norm is not None:
-                combined = 0.50 * combined + 0.35 * ce_fill + \
-                           0.08 * bm25_scores + 0.07 * cosine_sim_norm
-            elif bm25_scores is not None:
-                combined = 0.55 * combined + 0.37 * ce_fill + 0.08 * bm25_scores
-            elif cosine_sim_norm is not None:
-                combined = 0.55 * combined + 0.35 * ce_fill + 0.10 * cosine_sim_norm
-            else:
-                combined = 0.60 * combined + 0.40 * ce_fill
-
-        elif cosine_sim_norm is not None and bm25_scores is not None:
-            # BGE + BM25 (no CE)
-            combined = 0.82 * combined + 0.10 * cosine_sim_norm + 0.08 * bm25_scores
-
-        elif cosine_sim_norm is not None:
-            # BGE only — strong semantic signal
-            combined = 0.85 * combined + 0.15 * cosine_sim_norm
-
-        elif bm25_scores is not None:
-            # BM25 only — small blend (doesn't always help)
-            combined = 0.92 * combined + 0.08 * bm25_scores
-
-        # else: pure LTR (no blending)
+        # PURE LTR — ablation shows blending BGE/BM25/CE all hurt NDCG@10
+        # (LTR ensemble at 0.951 > any blend; secondary signals add noise)
+        # Secondary signals kept in memory for analysis/ablation only.
+        print(f"  Using pure LTR ensemble (secondary signals available but not blended)")
 
     else:
         # Fallback: interpretable weighted sum
