@@ -46,22 +46,36 @@ from typing import Optional
 
 
 FEATURE_NAMES = [
+    # Domain evidence signals (from career prose, not skills array)
     'has_retrieval', 'has_ranking', 'has_recsys', 'has_embeddings',
     'has_vector_db', 'has_eval_fw', 'has_prod_deploy', 'has_nlp_ir',
-    'domain_count', 'pre_llm_ml_months', 'product_company_months',
-    'services_months', 'yoe', 'is_fundamentally_nontech',
-    'cv_speech_primary', 'is_title_chaser', 'in_india', 'in_target_city',
-    'willing_to_relocate', 'company_quality_score', 'trajectory_score',
-    'behavioral_mult',
+    'domain_count',
+    # Career quality signals
+    'pre_llm_ml_months', 'product_company_months', 'services_months',
+    'yoe',
+    # Disqualifier flags
+    'is_fundamentally_nontech', 'cv_speech_primary', 'is_title_chaser',
+    # Location signals
+    'in_india', 'in_target_city', 'willing_to_relocate',
+    # Supplementary quality scores
+    'company_quality_score', 'trajectory_score',
+    # NOTE: behavioral_mult is intentionally EXCLUDED from LTR features.
+    # It is applied multiplicatively in rank.py as a separate availability gate.
+    # This prevents behavioral from being double-counted (once in LTR features,
+    # once as a multiplier) and prevents the model from learning that
+    # "tier-5 = high behavioral" which is a spurious correlation.
 ]
 
 N_FEATURES = len(FEATURE_NAMES)
 
 
-def features_to_vector(feats: dict, behavioral_mult: float,
+def features_to_vector(feats: dict, behavioral_mult: float = 0.0,
                        company_quality: float = 0.5,
                        trajectory: float = 0.5) -> np.ndarray:
-    """Convert a features dict + supplementary scores to a fixed-length vector."""
+    """Convert a features dict + supplementary scores to a fixed-length vector.
+
+    behavioral_mult parameter kept for API compatibility but NOT used in vector.
+    """
     vec = np.array([
         float(feats.get('has_retrieval', False)),
         float(feats.get('has_ranking', False)),
@@ -72,8 +86,8 @@ def features_to_vector(feats: dict, behavioral_mult: float,
         float(feats.get('has_prod_deploy', False)),
         float(feats.get('has_nlp_ir', False)),
         float(feats.get('domain_count', 0)),
-        float(min(feats.get('pre_llm_ml_months', 0), 60)),  # cap at 5 years
-        float(min(feats.get('product_company_months', 0), 120)),  # cap at 10 years
+        float(min(feats.get('pre_llm_ml_months', 0), 60)),   # cap at 5yr
+        float(min(feats.get('product_company_months', 0), 120)),  # cap at 10yr
         float(min(feats.get('services_months', 0), 120)),
         float(min(feats.get('yoe', 0), 20)),
         float(feats.get('is_fundamentally_nontech', False)),
@@ -84,7 +98,6 @@ def features_to_vector(feats: dict, behavioral_mult: float,
         float(feats.get('willing_to_relocate', False)),
         float(company_quality),
         float(trajectory),
-        float(behavioral_mult),
     ], dtype=np.float32)
     return vec
 
