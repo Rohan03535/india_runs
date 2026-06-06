@@ -49,15 +49,17 @@ def main():
     top_indices = np.argsort(preds)[::-1][:args.top_k]
 
     print(f"Computing SHAP values for top {args.top_k} candidates...")
+    X_top = X[top_indices]
+    shap_values = None
     try:
         import shap
         explainer = shap.TreeExplainer(xgb_m)
-        # Only compute SHAP for top-K (much faster)
-        X_top = X[top_indices]
         shap_values = explainer.shap_values(X_top)
-    except ImportError:
-        print("SHAP not installed: pip install shap")
-        print("Falling back to XGBoost built-in feature importance...")
+    except Exception as e:
+        print(f"SHAP failed ({e}), using XGBoost built-in importance...")
+
+    if shap_values is None:
+        # Fallback: XGBoost gain importance
         scores = xgb_m.get_booster().get_score(importance_type='gain')
         total = sum(scores.values()) or 1
         print("\nGlobal Feature Importance (gain-based):")
@@ -67,6 +69,7 @@ def main():
             name = FEATURE_NAMES[idx] if idx < len(FEATURE_NAMES) else feat_key
             bar = '#' * int(score / total * 60)
             print(f"  {name:<35} {score/total*100:5.1f}%  {bar}")
+        print(f"\nNote: Run 'pip install shap==0.45.0' for per-candidate explanations")
         return
 
     # Global feature importance from SHAP
