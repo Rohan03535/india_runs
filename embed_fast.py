@@ -31,9 +31,16 @@ MAX_SEQ_LEN = 128  # Cap tokens — dramatically speeds up O(n²) attention
 
 
 def main():
-    out_path = ARTIFACTS / 'embeddings.npy'
+    # Save to temp path to avoid conflicting with any running slow embedder
+    out_path = ARTIFACTS / 'embeddings_fast.npy'
+    final_path = ARTIFACTS / 'embeddings.npy'
+    if final_path.exists():
+        print(f"{final_path} already exists. Nothing to do.")
+        return
     if out_path.exists():
-        print(f"{out_path} already exists. Delete it to re-embed.")
+        print(f"Resuming: {out_path} exists, renaming to {final_path}")
+        import shutil
+        shutil.move(str(out_path), str(final_path))
         return
 
     # Load candidate IDs for ordering
@@ -93,11 +100,19 @@ def main():
     embeddings = embeddings.astype(np.float32)
 
     np.save(out_path, embeddings)
-    print(f"\nSaved: shape={embeddings.shape}, {embeddings.nbytes/1e6:.1f} MB → {out_path}")
+    print(f"\nSaved temp: shape={embeddings.shape}, {embeddings.nbytes/1e6:.1f} MB")
 
-    check = np.load(out_path)
-    assert check.shape == (n, embeddings.shape[1])
-    print(f"Verified OK")
+    # Rename to final path (only if final doesn't exist yet)
+    if not final_path.exists():
+        import shutil
+        shutil.move(str(out_path), str(final_path))
+        print(f"Renamed to {final_path}")
+    else:
+        print(f"Final path {final_path} already exists — keeping temp file")
+
+    check = np.load(final_path if final_path.exists() else out_path)
+    assert check.shape[0] == n
+    print(f"Verified OK: shape={check.shape}")
 
 
 if __name__ == '__main__':
