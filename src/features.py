@@ -4,6 +4,9 @@ Evidence feature extraction from candidate profiles.
 Reads from CAREER PROSE (descriptions, headline, summary) — never from the raw
 skills array, which is the keyword-stuffing trap. The skills array is only used
 for the trust-weighted skill check in honeypot detection.
+
+v2: Added depth features, education quality, research signals, LLM+IR, scale,
+    JD keyword density, seniority signals, ML consistency.
 """
 
 import re
@@ -74,6 +77,19 @@ NON_TECH_KEYWORDS = {
     'supply chain', 'procurement', 'logistics',
 }
 
+# Top educational institutions
+TOP_INSTITUTES = {
+    'iit', 'iim', 'iisc', 'iiit',
+    'nit ', 'nit,', 'nit-',  # National Institutes of Technology
+    'bits pilani', 'bits, pilani',
+    'stanford', 'mit', 'carnegie mellon', 'cmu',
+    'berkeley', 'oxford', 'cambridge', 'harvard',
+    'caltech', 'epfl', 'eth zurich',
+    'jadavpur', 'jadavpur university',
+    'anna university', 'pune university', 'delhi university',
+    'iiser', 'tifr',
+}
+
 
 # ---------------------------------------------------------------------------
 # Compiled regex patterns  (search career prose, NOT skills array)
@@ -88,6 +104,9 @@ RETRIEVAL_PATS = [_c(p) for p in [
     r'\b(elasticsearch|opensearch|solr|lucene|bm25|inverted index)\b',
     r'\b(retrieval.{0,20}system|retrieval.{0,20}pipeline|retrieval.{0,20}model)\b',
     r'\b(hybrid search|sparse retrieval|dense retrieval|neural retrieval)\b',
+    r'\b(candidate retrieval|document retrieval|passage retrieval|entity retrieval)\b',
+    r'\b(query.{0,15}document|document.{0,15}query|relevance.{0,15}model)\b',
+    r'\b(first.stage retrieval|two.stage retrieval|recall.{0,10}precision)\b',
 ]]
 
 RANKING_PATS = [_c(p) for p in [
@@ -95,6 +114,9 @@ RANKING_PATS = [_c(p) for p in [
     r'\b(learning.to.rank|learn.{0,10}rank|ltr|pointwise|pairwise|listwise)\b',
     r'\b(NDCG|MRR|MAP|mean average precision|mean reciprocal rank|normalized discounted cumulative)\b',
     r'\b(candidate ranking|search ranking|result ranking|relevance ranking)\b',
+    r'\b(relevance score|relevance signal|relevance model|relevance feedback)\b',
+    r'\b(gradient.boosted.{0,15}rank|neural.{0,10}rank|tree.{0,10}rank)\b',
+    r'\b(feed ranking|news feed|content ranking|product ranking|job ranking)\b',
 ]]
 
 RECSYS_PATS = [_c(p) for p in [
@@ -102,6 +124,9 @@ RECSYS_PATS = [_c(p) for p in [
     r'\b(collaborative filtering|matrix factorization|content.based filtering)\b',
     r'\b(personalization|personalized|user.{0,10}item|item.{0,10}item)\b',
     r'\b(two.tower|dual.encoder|item embedding|user embedding)\b',
+    r'\b(candidate generation|item discovery|content discovery|feed generation)\b',
+    r'\b(click.through|implicit feedback|explicit feedback|user engagement)\b',
+    r'\b(session.based recommendation|sequential recommendation)\b',
 ]]
 
 EMBEDDING_PATS = [_c(p) for p in [
@@ -126,6 +151,10 @@ EVAL_PATS = [_c(p) for p in [
     r'\b(evaluation framework|eval framework|eval pipeline|quality evaluation)\b',
     r'\b(relevance.{0,15}judg|relevance.{0,15}label|click.through rate|CTR)\b',
     r'\b(benchmark|held.out|test set.{0,20}ranking)\b',
+    r'\b(interleaving|shadow.testing|holdout experiment|control group)\b',
+    r'\b(recall@|precision@|F1.score|AUC.{0,10}rank|DCG|gain.{0,10}ranking)\b',
+    r'\b(online.metric|offline.metric|engagement.metric|business.metric)\b',
+    r'\b(backtest|replay.{0,10}experiment|counterfactual)\b',
 ]]
 
 PROD_DEPLOY_PATS = [_c(p) for p in [
@@ -162,6 +191,60 @@ CV_SPEECH_PATS = [_c(p) for p in [
 FRAMEWORK_ONLY_PATS = [_c(p) for p in [
     r'\b(LangChain|LlamaIndex|LangGraph|AutoGPT|CrewAI)\b',
     r'\b(GPT.4|ChatGPT|OpenAI API|Anthropic API).{0,50}(built|created|using|wrapper)\b',
+]]
+
+# New v2 patterns
+
+# Scale/impact — quantitative mentions
+SCALE_PATS = [_c(p) for p in [
+    r'\b([0-9]+[KkMmBb])\s*(users|queries|requests|impressions|products|documents|items|candidates|profiles|daily|monthly)\b',
+    r'\b(million|billion|hundred.thousand)\s*(users|queries|items|candidates|requests|impressions)\b',
+    r'\b(at scale|large.scale|high.traffic|millions of|billions of|tens of millions)\b',
+    r'\b([0-9]+[KkMmBb])\s*(QPS|TPS|RPS|rpm)\b',
+    r'\b(reduced.{0,20}(latency|p99|p95)|improved.{0,20}(NDCG|MRR|recall|precision|CTR))\b',
+    r'\b([0-9]+)%\s*(improvement|reduction|lift|gain|increase|decrease)\b',
+]]
+
+# LLM/generative AI experience
+LLM_PATS = [_c(p) for p in [
+    r'\b(LLM|large.language.model|generative.AI|GenAI)\b',
+    r'\b(GPT.?[234]|ChatGPT|Claude|Gemini|Llama|Mistral|Falcon|Phi)\b',
+    r'\b(RAG|retrieval.augmented.generation|retrieval.augmented)\b',
+    r'\b(RLHF|instruction.tuning|DPO|PPO.{0,10}train|FLAN)\b',
+    r'\b(prompt.engineer|prompt.optim|prompt.template|chain.of.thought)\b',
+    r'\b(LangChain|LlamaIndex|Haystack|semantic.kernel)\b',
+]]
+
+# Research/publications
+RESEARCH_PATS = [_c(p) for p in [
+    r'\b(NeurIPS|ICML|ICLR|ACL|EMNLP|NAACL|SIGIR|WWW|RecSys|WSDM|ECIR|KDD|CIKM|AAAI)\b',
+    r'\b(arxiv|arXiv|published.{0,20}paper|research paper|journal paper|conference paper)\b',
+    r'\b(patent|provisional patent|filed.{0,10}patent)\b',
+    r'\b(open.source.{0,20}(contributor|project|library)|github\.com|open.sourced)\b',
+    r'\b(kaggle|top.{0,5}%|leaderboard|competition.{0,15}rank)\b',
+    r'\b(invited.{0,10}(speaker|talk|lecture)|keynote|workshop.{0,10}organiz)\b',
+]]
+
+# JD-specific keyword density (exact terms from the job description)
+JD_EXACT_KEYWORDS = [
+    'ndcg', 'mrr', 'map', 'learning to rank', 'ltr', 'lambdamart',
+    'elasticsearch', 'opensearch', 'bm25', 'inverted index',
+    'faiss', 'pinecone', 'qdrant', 'milvus', 'vector database',
+    'bi-encoder', 'cross-encoder', 'dense retrieval', 'hybrid search',
+    'xgboost', 'lightgbm', 'gradient boosting',
+    'collaborative filtering', 'matrix factorization', 'two-tower',
+    'a/b test', 'a-b test', 'online experiment',
+    'offline evaluation', 'position bias',
+    'recall@', 'precision@', 'dcg',
+]
+
+# Senior role indicators
+SENIOR_ROLE_PATS = [_c(p) for p in [
+    r'\b(staff|principal|distinguished|fellow)\s*(machine learning|ML|AI|data|NLP|search|ranking|engineer|scientist|researcher)\b',
+    r'\b(lead|head|director|vp|vice president)\s*(of\s*)?(ML|AI|data science|machine learning|engineering|research|ranking|search)\b',
+    r'\b(chief\s*(AI|ML|data|technology|science)|CTO|CDS|CAO)\b',
+    r'\b(senior|sr\.?)\s*(staff|principal)\b',
+    r'\bML\s*(architect|tech.lead|engineering.lead|manager)\b',
 ]]
 
 
@@ -252,6 +335,51 @@ def _title_is_nontech(title):
     return any(kw in t for kw in NON_TECH_KEYWORDS)
 
 
+def _compute_education_quality(education):
+    """Score education quality [0, 1]. IIT/NIT/BITS/PhD = top."""
+    if not education:
+        return 0.3  # Unknown but not penalized
+
+    best = 0.0
+    for edu in education:
+        school = edu.get('school', '').lower()
+        degree = edu.get('degree', '').lower()
+        field = edu.get('field', '').lower()
+
+        # Institute quality
+        inst_score = 0.3  # default
+        for inst in TOP_INSTITUTES:
+            if inst in school:
+                inst_score = 1.0
+                break
+        # Some well-known universities
+        if any(x in school for x in ['vit ', 'manipal', 'srm ', 'amity']):
+            inst_score = max(inst_score, 0.45)
+        if 'university' in school or 'college' in school:
+            inst_score = max(inst_score, 0.35)
+
+        # Degree level
+        degree_score = 0.3
+        if any(x in degree for x in ['phd', 'ph.d', 'doctor']):
+            degree_score = 0.9
+        elif any(x in degree for x in ['master', 'm.tech', 'mtech', 'm.e.', 'ms ', 'msc']):
+            degree_score = 0.6
+        elif any(x in degree for x in ['bachelor', 'b.tech', 'btech', 'b.e.', 'bsc', 'be ']):
+            degree_score = 0.4
+
+        # CS/ML field bonus
+        field_bonus = 0.0
+        if any(x in field for x in ['computer', 'machine learning', 'data science',
+                                      'artificial intelligence', 'information technology',
+                                      'statistics', 'mathematics']):
+            field_bonus = 0.1
+
+        combined = min(1.0, (inst_score * 0.5 + degree_score * 0.5) + field_bonus)
+        best = max(best, combined)
+
+    return best
+
+
 # ---------------------------------------------------------------------------
 # Main extractor
 # ---------------------------------------------------------------------------
@@ -259,7 +387,7 @@ def _title_is_nontech(title):
 def extract_features(candidate):
     """
     Extract all evidence features from a single candidate profile.
-    Returns a dict used by scorer.py, honeypot.py, reasoning.py.
+    Returns a dict used by scorer.py, honeypot.py, reasoning.py, ltr.py.
     """
     profile = candidate['profile']
     career = candidate.get('career_history', [])
@@ -268,8 +396,6 @@ def extract_features(candidate):
     signals = candidate.get('redrob_signals', {})
 
     # ---- Build career prose ------------------------------------------------
-    # Headline + summary + ALL career descriptions (this is the gold signal,
-    # not the skills array which anyone can stuff with keywords)
     prose_parts = []
     if profile.get('headline'):
         prose_parts.append(profile['headline'])
@@ -282,7 +408,7 @@ def extract_features(candidate):
     career_prose = ' '.join(prose_parts)
     desc_only = ' '.join(r.get('description', '') for r in career)
 
-    # ---- Domain signals (from prose) ----------------------------------------
+    # ---- Domain signals (boolean: present/absent in prose) ------------------
     has_retrieval    = _any_match(career_prose, RETRIEVAL_PATS)
     has_ranking      = _any_match(career_prose, RANKING_PATS)
     has_recsys       = _any_match(career_prose, RECSYS_PATS)
@@ -292,6 +418,13 @@ def extract_features(candidate):
     has_prod_deploy  = _any_match(career_prose, PROD_DEPLOY_PATS)
     has_nlp_ir       = _any_match(career_prose, NLP_IR_PATS)
     has_cv_speech    = _any_match(career_prose, CV_SPEECH_PATS)
+
+    # ---- NEW: Depth features (continuous counts) ----------------------------
+    ranking_depth    = _count_matches(career_prose, RANKING_PATS)
+    eval_depth       = _count_matches(career_prose, EVAL_PATS)
+    retrieval_depth  = _count_matches(career_prose, RETRIEVAL_PATS)
+    embedding_depth  = _count_matches(career_prose, EMBEDDING_PATS)
+    recsys_depth     = _count_matches(career_prose, RECSYS_PATS)
 
     # Domain breadth (how many of the 5 core signals present)
     domain_count = sum([has_retrieval, has_ranking, has_recsys, has_embeddings, has_vector_db])
@@ -303,14 +436,48 @@ def extract_features(candidate):
                          not has_ranking and
                          not has_recsys)
 
+    # ---- NEW: Scale/impact features -----------------------------------------
+    has_scale_mention = _any_match(career_prose, SCALE_PATS)
+    scale_depth = _count_matches(career_prose, SCALE_PATS)
+
+    # ---- NEW: LLM signals ---------------------------------------------------
+    has_llm = _any_match(career_prose, LLM_PATS)
+    # LLM + retrieval/ranking = RAG/search builder (positive)
+    llm_plus_ir = has_llm and (has_retrieval or has_ranking or has_recsys or has_embeddings)
+
+    # ---- NEW: Research/publication signals ----------------------------------
+    full_text = career_prose
+    if education:
+        full_text += ' ' + ' '.join(
+            edu.get('school', '') + ' ' + edu.get('field', '') for edu in education
+        )
+    has_research = _any_match(full_text, RESEARCH_PATS)
+    research_depth = _count_matches(full_text, RESEARCH_PATS)
+
+    # ---- NEW: JD keyword density --------------------------------------------
+    prose_lower = career_prose.lower()
+    jd_keyword_count = sum(1 for kw in JD_EXACT_KEYWORDS if kw in prose_lower)
+
+    # ---- NEW: Education quality ---------------------------------------------
+    edu_quality = _compute_education_quality(education)
+
+    # ---- NEW: Seniority signals ---------------------------------------------
+    current_title_str = profile.get('current_title', '') or ''
+    all_title_text = current_title_str + ' ' + ' '.join(
+        r.get('title', '') for r in career
+    )
+    is_senior = _any_match(all_title_text, SENIOR_ROLE_PATS)
+
     # ---- Pre-LLM ML experience ----------------------------------------------
     LLM_ERA = date(2022, 1, 1)
     pre_llm_ml_months = 0
+    ml_total_months = 0
     for role in career:
         desc = role.get('description', '')
         if not _any_match(desc, ML_PATS + NLP_IR_PATS + RANKING_PATS + RETRIEVAL_PATS):
             continue
         dur = role.get('duration_months', 0)
+        ml_total_months += dur
         end_str = role.get('end_date')
         start_str = role.get('start_date', '2020-01-01')
         try:
@@ -319,10 +486,8 @@ def extract_features(candidate):
                 if end < LLM_ERA:
                     pre_llm_ml_months += dur
                 elif date.fromisoformat(start_str) < LLM_ERA:
-                    # Partially pre-LLM
                     pre_llm_ml_months += min(dur, (LLM_ERA - date.fromisoformat(start_str)).days // 30)
             else:
-                # Current role
                 start = date.fromisoformat(start_str)
                 if start < LLM_ERA:
                     months_pre = (LLM_ERA - start).days // 30
@@ -349,6 +514,12 @@ def extract_features(candidate):
     services_only = (services_months >= 0.85 * total_career_months and
                      total_career_months > 0)
 
+    # Services career fraction (continuous, for LTR)
+    services_ratio = services_months / max(total_career_months, 1)
+
+    # ML consistency: fraction of career in ML/tech roles
+    ml_consistency = ml_total_months / max(total_career_months, 1)
+
     # ---- Role title analysis ------------------------------------------------
     all_titles = [r.get('title', '') for r in career]
     current_title = profile.get('current_title', '')
@@ -358,26 +529,18 @@ def extract_features(candidate):
     n_nontech_titles = sum(_title_is_nontech(t) for t in all_titles)
     n_total = len(all_titles)
 
-    # Fundamentally non-technical: all career titles are clearly non-tech.
-    # We use TITLE-ONLY for this check (not descriptions) because the synthetic
-    # dataset has shuffled descriptions — a Marketing Manager may have an ML
-    # description but their title signal is reliable.
     all_nontech = (n_nontech_titles == n_total and n_total > 0)
-    # Secondary check: even if some titles are ambiguous, zero domain signals
-    # AND a non-tech current role is still non-tech
     no_ml_in_prose = (domain_count == 0 and not has_nlp_ir)
     is_fundamentally_nontech = all_nontech or (no_ml_in_prose and _title_is_nontech(current_title))
 
-    # Has at least one tech/ML role in career
     has_any_tech_role = (n_ml_titles > 0 or n_adj_titles > 0 or
                          _title_is_ml(current_title) or
                          _title_is_adjacent_tech(current_title))
 
     # ---- Title-chaser detection ---------------------------------------------
     if len(career) >= 4:
-        durations = [r.get('duration_months', 0) for r in career[:-1]]  # exclude current
+        durations = [r.get('duration_months', 0) for r in career[:-1]]
         avg_tenure = sum(durations) / len(durations) if durations else 60
-        # Also check title progression pattern
         title_changes = sum(
             1 for a, b in zip(all_titles, all_titles[1:]) if a.lower() != b.lower()
         )
@@ -396,8 +559,6 @@ def extract_features(candidate):
     yoe = float(profile.get('years_of_experience', 0))
 
     # ---- Evidence quotes (for reasoning column) ----------------------------
-    # Search only career descriptions (not headline/summary) to avoid
-    # headline fragments appearing as evidence quotes in reasoning.
     desc_text_only = ' '.join(r.get('description', '') for r in career)
     domain_quotes = []
     for pats, label in [
@@ -413,7 +574,7 @@ def extract_features(candidate):
             break
 
     return {
-        # --- Domain signals ---
+        # --- Domain signals (binary) ---
         'has_retrieval': has_retrieval,
         'has_ranking': has_ranking,
         'has_recsys': has_recsys,
@@ -425,11 +586,41 @@ def extract_features(candidate):
         'domain_count': domain_count,
         'cv_speech_primary': cv_speech_primary,
 
+        # --- NEW: Depth features (continuous) ---
+        'ranking_depth': ranking_depth,
+        'eval_depth': eval_depth,
+        'retrieval_depth': retrieval_depth,
+        'embedding_depth': embedding_depth,
+        'recsys_depth': recsys_depth,
+
+        # --- NEW: Scale/impact ---
+        'has_scale_mention': has_scale_mention,
+        'scale_depth': scale_depth,
+
+        # --- NEW: LLM signals ---
+        'has_llm': has_llm,
+        'llm_plus_ir': llm_plus_ir,
+
+        # --- NEW: Research ---
+        'has_research': has_research,
+        'research_depth': research_depth,
+
+        # --- NEW: JD keyword density ---
+        'jd_keyword_count': jd_keyword_count,
+
+        # --- NEW: Education quality ---
+        'edu_quality': edu_quality,
+
+        # --- NEW: Seniority ---
+        'is_senior': is_senior,
+
         # --- Career quality ---
         'pre_llm_ml_months': pre_llm_ml_months,
         'product_company_months': product_company_months,
         'services_months': services_months,
         'services_only': services_only,
+        'services_ratio': services_ratio,
+        'ml_consistency': ml_consistency,
         'total_career_months': total_career_months,
 
         # --- Role type ---

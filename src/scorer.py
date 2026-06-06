@@ -24,6 +24,7 @@ def compute_evidence_score(features):
     # ------------------------------------------------------------------ #
     #  Component 1: Domain fit                                            #
     #  How many of the 5 core IR/ranking/recsys signals appear in prose? #
+    #  v2: also uses depth (count of matched patterns, not just boolean)  #
     # ------------------------------------------------------------------ #
     domain_hits = sum([
         features['has_retrieval'],
@@ -32,8 +33,7 @@ def compute_evidence_score(features):
         features['has_embeddings'],
         features['has_vector_db'],
     ])
-    # Progressive reward: each additional signal adds value, with a bonus
-    # for breadth (having 3+ signals = strong cross-domain knowledge)
+    # Progressive reward: each additional signal adds value
     if domain_hits == 0:
         domain_score = 0.0
     elif domain_hits == 1:
@@ -46,6 +46,18 @@ def compute_evidence_score(features):
         domain_score = 0.90
     else:  # 5
         domain_score = 1.0
+
+    # Depth bonus: deep pattern matches in ranking/eval indicate strong expertise
+    ranking_depth = features.get('ranking_depth', 0)
+    eval_depth = features.get('eval_depth', 0)
+    retrieval_depth = features.get('retrieval_depth', 0)
+    total_depth = ranking_depth + eval_depth + retrieval_depth
+    if total_depth >= 8:
+        domain_score = min(1.0, domain_score + 0.10)
+    elif total_depth >= 5:
+        domain_score = min(1.0, domain_score + 0.06)
+    elif total_depth >= 3:
+        domain_score = min(1.0, domain_score + 0.03)
 
     # ------------------------------------------------------------------ #
     #  Component 2: Evaluation framework                                  #

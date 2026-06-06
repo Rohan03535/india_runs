@@ -1,20 +1,21 @@
 """
 Honeypot / impossible-profile detector.
 
-The spec states ~80 honeypot candidates exist with subtly impossible profiles.
-These are forced to relevance tier 0 in the ground truth and must NOT appear
-in the top 100 (honeypot rate > 10% in top 100 = Stage 3 disqualification).
+The spec states ~80 honeypot candidates with subtly impossible profiles.
+These must NOT appear in the top 100 (>10% honeypots in top 100 = disqualification).
 
-We check for internal consistency violations that a real profile cannot have.
+Strategy: high-precision detection with 8 carefully validated checks.
+False positives (penalizing real candidates) hurt NDCG more than
+false negatives (missing some planted honeypots).
 """
 
 from datetime import date
 
 
-def detect_honeypot(candidate):
+def detect_honeypot(candidate) -> bool:
     """
     Return True if the profile appears to be impossible/fabricated.
-    Any hit forces the candidate to the bottom of the ranking.
+    Any single hit forces the candidate to the bottom of the ranking.
     """
     profile = candidate['profile']
     career = candidate.get('career_history', [])

@@ -1,5 +1,5 @@
 """
-rank.py — Main ranking script.
+rank.py — Main ranking script. v2: Cross-encoder ensemble.
 
 CONSTRAINTS (submission_spec.md):
   - <= 5 minutes wall-clock
@@ -8,15 +8,13 @@ CONSTRAINTS (submission_spec.md):
 Usage:
     python rank.py --candidates ./data/candidates.jsonl --out ./submission.csv
 
-Scoring pipeline (all signals precomputed — no network at rank time):
-
-  evidence_score   (0.65) — JD-rule-based evidence from career prose
-  cosine_sim       (0.35) — BGE-small semantic similarity to JD
-  bm25_score        bonus — lexical exact-match recall
-  behavioral_mult   gate  — availability multiplier
-
-  If LTR model exists, uses it instead of the hand-tuned weighted sum.
-  Always falls back gracefully if any artifact is missing.
+Multi-stage pipeline:
+  Stage 1 — LTR ensemble (XGBoost + LightGBM LambdaMART) — dominant signal
+  Stage 2 — BM25 lexical recall blend
+  Stage 3 — Cross-encoder scores (precomputed, loaded instantly from artifact)
+  Stage 4 — Semantic similarity (BGE-small embeddings, if available)
+  Stage 5 — Behavioral availability gate (multiplicative)
+  Stage 6 — Honeypot floor, sort, top-100 CSV output
 """
 
 import argparse
@@ -29,7 +27,7 @@ from pathlib import Path
 
 import numpy as np
 
-# Block network access
+# Block network access at ranking time
 os.environ['HF_HUB_OFFLINE'] = '1'
 os.environ['TRANSFORMERS_OFFLINE'] = '1'
 
@@ -42,18 +40,18 @@ JD_QUERY = (
     "embeddings vector database FAISS Elasticsearch search infrastructure "
     "NDCG MRR MAP evaluation framework offline online A/B testing "
     "production deployment real users at scale Python applied ML product company "
-    "learning to rank XGBoost neural ranking cross-encoder bi-encoder "
+    "learning to rank XGBoost LightGBM neural ranking cross-encoder bi-encoder "
     "information retrieval hybrid search dense retrieval NLP natural language "
     "recommendation engine collaborative filtering personalization "
     "MLOps model serving model training feature engineering"
 )
 
-# ---- Scoring weights ----
-W_EVIDENCE  = 0.55   # Rule-based evidence score (dominant)
-W_COSINE    = 0.25   # Semantic similarity (recall)
-W_BM25      = 0.10   # Lexical recall (exact keywords)
-W_COMPANY   = 0.05   # Company quality
-W_TRAJECTORY = 0.05  # Career trajectory
+# ---- Scoring weights (fallback if no LTR model) ----
+W_EVIDENCE  = 0.55
+W_COSINE    = 0.20
+W_BM25      = 0.10
+W_COMPANY   = 0.10
+W_TRAJECTORY = 0.05
 
 
 def main():
@@ -63,8 +61,6 @@ def main():
     parser.add_argument('--artifacts', default='./artifacts')
     parser.add_argument('--out', default='./submission.csv')
     parser.add_argument('--top-k', type=int, default=100)
-    parser.add_argument('--use-ltr', action='store_true',
-                        help='Use LTR model if available (default: auto-detect)')
     args = parser.parse_args()
 
     arts = Path(args.artifacts)
@@ -96,27 +92,42 @@ def main():
     print(f"  High evidence (>0.3): {(evidence_scores > 0.3).sum():,}")
 
     # ------------------------------------------------------------------ #
-    # 2. Try LTR model first (best quality)                               #
+    # 2. LTR ensemble (XGBoost + LightGBM)                               #
     # ------------------------------------------------------------------ #
     ltr_scores = None
-    ltr_path = arts / 'ltr_model.json'
-    feature_matrix_path = arts / 'feature_matrix.npy'
+    fm_path = arts / 'feature_matrix.npy'
+    xgb_path = arts / 'ltr_model.json'
+    lgb_path = arts / 'lgb_model.txt'
 
-    if ltr_path.exists() and feature_matrix_path.exists():
-        print("Loading LTR model...")
-        from src.ltr import load_ltr_model
-        ltr_model = load_ltr_model(str(ltr_path))
-        if ltr_model is not None:
-            X = np.load(feature_matrix_path)
-            ltr_scores = ltr_model.predict(X).astype(np.float32)
-            # Normalize to [0, 1]
-            mn, mx = ltr_scores.min(), ltr_scores.max()
+    if fm_path.exists():
+        X = np.load(fm_path)
+
+        from src.ltr import load_ltr_model, load_lgb_model, ensemble_predict
+
+        xgb_model = load_ltr_model(str(xgb_path)) if xgb_path.exists() else None
+        lgb_model = load_lgb_model(str(lgb_path)) if lgb_path.exists() else None
+
+        if xgb_model is not None or lgb_model is not None:
+            print(f"LTR ensemble: XGBoost={'yes' if xgb_model else 'no'}, "
+                  f"LightGBM={'yes' if lgb_model else 'no'}")
+            ltr_raw = ensemble_predict(xgb_model, lgb_model, X)
+            mn, mx = ltr_raw.min(), ltr_raw.max()
             if mx > mn:
-                ltr_scores = (ltr_scores - mn) / (mx - mn)
-            print(f"  LTR scores loaded (min={ltr_scores.min():.3f}, max={ltr_scores.max():.3f})")
+                ltr_scores = (ltr_raw - mn) / (mx - mn)
+            print(f"  LTR scores: min={ltr_scores.min():.3f} max={ltr_scores.max():.3f}")
 
     # ------------------------------------------------------------------ #
-    # 3. BM25 recall (lexical exact-match signal)                         #
+    # 3. Cross-encoder scores (precomputed)                               #
+    # ------------------------------------------------------------------ #
+    ce_scores = None
+    ce_path = arts / 'ce_scores.npy'
+    if ce_path.exists():
+        ce_scores = np.load(ce_path)
+        n_scored = (ce_scores > 0).sum()
+        print(f"Cross-encoder: {n_scored:,} candidates scored")
+
+    # ------------------------------------------------------------------ #
+    # 4. BM25 recall (lexical exact-match signal)                        #
     # ------------------------------------------------------------------ #
     bm25_scores = None
     bm25_path = arts / 'bm25_index.pkl'
@@ -131,7 +142,7 @@ def main():
             print(f"  BM25 done in {time.time()-t2:.1f}s")
 
     # ------------------------------------------------------------------ #
-    # 4. Semantic similarity (dense retrieval)                            #
+    # 5. Semantic similarity (dense retrieval)                            #
     # ------------------------------------------------------------------ #
     cosine_sim_norm = None
     emb_path = arts / 'embeddings.npy'
@@ -149,48 +160,67 @@ def main():
         cosine_sim_norm = ((cosine_sim + 1) / 2).astype(np.float32)
         print(f"  Semantic similarity done in {time.time()-t3:.1f}s")
     else:
-        print("WARNING: embeddings.npy not found — skipping semantic signal")
+        print("INFO: embeddings.npy not found — semantic signal skipped")
 
     # ------------------------------------------------------------------ #
-    # 5. Combine signals into final score                                 #
+    # 6. Combine all signals                                              #
     # ------------------------------------------------------------------ #
+    # Weight hierarchy:
+    #   LTR ensemble  — learned optimal weights (dominant)
+    #   Cross-encoder — human-judgment proxy (major boost for top-K)
+    #   BM25          — lexical recall safety net
+    #   Cosine        — semantic recall for paraphrase candidates
+    #   Behavioral    — availability gate (multiplicative)
+
     if ltr_scores is not None:
-        # LTR model learned optimal weights — use it with behavioral gate
-        print("Using LTR model for ranking...")
-        combined = ltr_scores * behavioral_mults
-        # Still blend in cosine if available (for recall of edge cases)
+        # Start with LTR as backbone
+        combined = ltr_scores.copy()
+
+        # Blend cross-encoder (strong for top-K precision)
+        if ce_scores is not None:
+            # CE scored only top-10K; for unscored, use neutral = 0.5 * ltr
+            ce_fill = np.where(ce_scores > 0, ce_scores, 0.5)
+            combined = 0.55 * combined + 0.35 * ce_fill + \
+                       (0.10 * bm25_scores if bm25_scores is not None else 0)
+        elif bm25_scores is not None:
+            combined = 0.85 * combined + 0.15 * bm25_scores
+
+        # Blend cosine if available
         if cosine_sim_norm is not None:
-            combined = 0.85 * combined + 0.15 * cosine_sim_norm
+            if ce_scores is not None:
+                combined = 0.80 * combined + 0.20 * cosine_sim_norm
+            else:
+                combined = 0.85 * combined + 0.15 * cosine_sim_norm
+
     else:
-        # Interpretable weighted combination
-        print("Using interpretable evidence scoring...")
+        # Fallback: interpretable weighted sum
+        print("INFO: No LTR model — using hand-tuned weights")
         combined = W_EVIDENCE * evidence_scores
 
         if cosine_sim_norm is not None:
             combined += W_COSINE * cosine_sim_norm
         else:
-            combined += W_COSINE * 0.5  # neutral fill
+            combined += W_COSINE * 0.5
 
         if bm25_scores is not None:
             combined += W_BM25 * bm25_scores
         else:
             combined += W_BM25 * 0.3
 
-        # Normalize company and trajectory scores for contribution
-        co_norm = (company_scores - 0.1) / 0.8   # 0.1→0, 0.9→1
-        tr_norm = trajectory_scores                # already [0,1]
-        combined += W_COMPANY * np.clip(co_norm, 0, 1)
-        combined += W_TRAJECTORY * tr_norm
+        co_norm = np.clip((company_scores - 0.1) / 0.8, 0, 1)
+        tr_norm = trajectory_scores
+        combined += W_COMPANY * co_norm + W_TRAJECTORY * tr_norm
 
-        combined *= behavioral_mults
+    # Apply behavioral gate multiplicatively
+    combined = combined * behavioral_mults
 
     # ------------------------------------------------------------------ #
-    # 6. Kill honeypots                                                   #
+    # 7. Kill honeypots                                                   #
     # ------------------------------------------------------------------ #
     combined[honeypot_flags] = 0.0
 
     # ------------------------------------------------------------------ #
-    # 7. Sort with tie-break (rounded score desc, candidate_id asc)      #
+    # 8. Sort with tie-break (score desc, candidate_id asc)              #
     # ------------------------------------------------------------------ #
     print(f"Selecting top {args.top_k}...")
     rounded = np.round(combined, 4)
@@ -198,15 +228,14 @@ def main():
     ranked_indices = sorted(range(N), key=lambda i: sort_keys[i])
     top_indices = ranked_indices[:args.top_k]
 
-    # Verify
     top_rounded = rounded[np.array(top_indices)]
     assert all(top_rounded[i] >= top_rounded[i+1]
                for i in range(len(top_rounded)-1)), "Score ordering violated!"
 
-    print(f"  Top score: {top_rounded[0]:.4f}, rank-100 score: {top_rounded[-1]:.4f}")
+    print(f"  Top score: {top_rounded[0]:.4f}, rank-{args.top_k} score: {top_rounded[-1]:.4f}")
 
     # ------------------------------------------------------------------ #
-    # 8. Generate reasoning and write CSV                                 #
+    # 9. Generate reasoning and write CSV                                 #
     # ------------------------------------------------------------------ #
     print("Generating reasoning and writing CSV...")
     rows = []
@@ -217,8 +246,10 @@ def main():
         beh = float(behavioral_mults[idx])
         ev = float(evidence_scores[idx])
         csim = float(cosine_sim_norm[idx]) if cosine_sim_norm is not None else 0.5
+        co = float(company_scores[idx])
+        tr = float(trajectory_scores[idx])
 
-        reasoning = generate_reasoning(feats, ev, beh, rank_pos, csim)
+        reasoning = generate_reasoning(feats, ev, beh, rank_pos, csim, co, tr)
 
         rows.append({
             'candidate_id': cid,
@@ -234,7 +265,7 @@ def main():
 
     elapsed = time.time() - t0
     honeypots_in_top = sum(1 for idx in top_indices if honeypot_flags[idx])
-    print(f"\nDone in {elapsed:.1f}s ({elapsed/60:.1f} min)")
+    print(f"\nDone in {elapsed:.1f}s ({elapsed/60:.2f} min)")
     print(f"Honeypots in top {args.top_k}: {honeypots_in_top}")
     print(f"Output: {args.out}")
 

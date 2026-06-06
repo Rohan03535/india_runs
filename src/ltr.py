@@ -1,41 +1,16 @@
 """
 Learning-to-Rank (LTR) using XGBoost LambdaMART.
 
-Instead of hand-tuning scoring weights, we learn them from labeled data.
-This is the principled ML approach — let the data tell us what matters.
+Feature vector v2: expanded from 21 → 35 features with depth signals,
+education quality, research, scale, LLM+IR, seniority, ML consistency.
 
 Architecture:
-1. Precompute all features for every candidate
-2. Label a stratified sample (200-500 candidates, tiers 0-5)
-3. Train XGBoost rank:ndcg on those labels
+1. Precompute all features for every candidate (recompute_features.py)
+2. Auto-label a stratified sample (auto_label.py)
+3. Train XGBoost rank:ndcg on those labels (train_ltr.py)
 4. Use learned model to score all 100K
 
-The resulting model is deterministic, reproducible at ranking time
-(just loads the saved model), and can be explained with SHAP.
-
-Feature vector (per candidate — all precomputed):
-[0]  has_retrieval          bool
-[1]  has_ranking            bool
-[2]  has_recsys             bool
-[3]  has_embeddings         bool
-[4]  has_vector_db          bool
-[5]  has_eval_fw            bool
-[6]  has_prod_deploy        bool
-[7]  has_nlp_ir             bool
-[8]  domain_count           int 0-5
-[9]  pre_llm_ml_months      int
-[10] product_company_months int
-[11] services_months        int
-[12] yoe                    float
-[13] is_fundamentally_nontech bool
-[14] cv_speech_primary      bool
-[15] is_title_chaser        bool
-[16] in_india               bool
-[17] in_target_city         bool
-[18] willing_to_relocate    bool
-[19] company_quality_score  float (from company_quality.py)
-[20] trajectory_score       float (from trajectory.py)
-[21] behavioral_mult        float (from behavioral.py)
+The resulting model is deterministic, reproducible at ranking time.
 """
 
 import json
@@ -46,24 +21,57 @@ from typing import Optional
 
 
 FEATURE_NAMES = [
-    # Domain evidence signals (from career prose, not skills array)
-    'has_retrieval', 'has_ranking', 'has_recsys', 'has_embeddings',
-    'has_vector_db', 'has_eval_fw', 'has_prod_deploy', 'has_nlp_ir',
-    'domain_count',
-    # Career quality signals
-    'pre_llm_ml_months', 'product_company_months', 'services_months',
-    'yoe',
-    # Disqualifier flags
-    'is_fundamentally_nontech', 'cv_speech_primary', 'is_title_chaser',
-    # Location signals
-    'in_india', 'in_target_city', 'willing_to_relocate',
-    # Supplementary quality scores
-    'company_quality_score', 'trajectory_score',
-    # NOTE: behavioral_mult is intentionally EXCLUDED from LTR features.
-    # It is applied multiplicatively in rank.py as a separate availability gate.
-    # This prevents behavioral from being double-counted (once in LTR features,
-    # once as a multiplier) and prevents the model from learning that
-    # "tier-5 = high behavioral" which is a spurious correlation.
+    # --- Domain evidence signals (binary, from career prose) ---
+    'has_retrieval',        # [0]  information retrieval systems
+    'has_ranking',          # [1]  learning-to-rank systems
+    'has_recsys',           # [2]  recommendation systems
+    'has_embeddings',       # [3]  embedding/semantic search
+    'has_vector_db',        # [4]  vector database experience
+    'has_eval_fw',          # [5]  NDCG/MRR/MAP evaluation framework
+    'has_prod_deploy',      # [6]  production deployment evidence
+    'has_nlp_ir',           # [7]  NLP/IR background
+    'domain_count',         # [8]  breadth across 5 core areas (0-5)
+
+    # --- NEW: Domain depth signals (continuous, count of pattern matches) ---
+    'ranking_depth',        # [9]  # ranking patterns matched (0-7)
+    'eval_depth',           # [10] # eval patterns matched (0-10)
+    'retrieval_depth',      # [11] # retrieval patterns matched (0-7)
+    'embedding_depth',      # [12] # embedding patterns matched (0-5)
+    'recsys_depth',         # [13] # recsys patterns matched (0-7)
+
+    # --- Career quality signals ---
+    'pre_llm_ml_months',    # [14] months of ML exp before Jan 2022
+    'product_company_months',# [15] months at product companies
+    'services_months',      # [16] months at IT services firms
+    'yoe',                  # [17] total years of experience
+
+    # --- Disqualifier flags ---
+    'is_fundamentally_nontech', # [18] HR/Marketing/Accounting career
+    'cv_speech_primary',    # [19] CV/speech-primary, no NLP/IR
+    'is_title_chaser',      # [20] frequent short stints pattern
+
+    # --- Location signals ---
+    'in_india',             # [21] based in India
+    'in_target_city',       # [22] Pune/Hyderabad/Bangalore/Delhi/Mumbai
+    'willing_to_relocate',  # [23] open to relocation
+
+    # --- Supplementary quality scores ---
+    'company_quality_score', # [24] weighted career company ML quality
+    'trajectory_score',     # [25] career growth trajectory
+
+    # --- NEW: Education, research, context signals ---
+    'edu_quality',          # [26] IIT/NIT/PhD = high, unknown = 0.3
+    'has_research',         # [27] publications/Kaggle/open-source
+    'llm_plus_ir',          # [28] LLM + retrieval = RAG builder (positive)
+    'jd_keyword_count',     # [29] # exact JD keywords in prose (0-20)
+    'services_ratio',       # [30] fraction of career at services firms
+    'is_senior',            # [31] Staff/Principal/Lead/Head title
+    'ml_consistency',       # [32] fraction of career in ML roles
+    'scale_depth',          # [33] # scale/impact mentions (0-6)
+    'has_prod_scale',       # [34] production scale numbers mentioned
+
+    # NOTE: behavioral_mult intentionally EXCLUDED from LTR features.
+    # Applied multiplicatively in rank.py as separate availability gate.
 ]
 
 N_FEATURES = len(FEATURE_NAMES)
@@ -72,11 +80,9 @@ N_FEATURES = len(FEATURE_NAMES)
 def features_to_vector(feats: dict, behavioral_mult: float = 0.0,
                        company_quality: float = 0.5,
                        trajectory: float = 0.5) -> np.ndarray:
-    """Convert a features dict + supplementary scores to a fixed-length vector.
-
-    behavioral_mult parameter kept for API compatibility but NOT used in vector.
-    """
+    """Convert features dict + supplementary scores to fixed-length vector."""
     vec = np.array([
+        # Domain (binary)
         float(feats.get('has_retrieval', False)),
         float(feats.get('has_ranking', False)),
         float(feats.get('has_recsys', False)),
@@ -86,18 +92,44 @@ def features_to_vector(feats: dict, behavioral_mult: float = 0.0,
         float(feats.get('has_prod_deploy', False)),
         float(feats.get('has_nlp_ir', False)),
         float(feats.get('domain_count', 0)),
-        float(min(feats.get('pre_llm_ml_months', 0), 60)),   # cap at 5yr
+
+        # Domain depth (continuous, capped)
+        float(min(feats.get('ranking_depth', 0), 7)),
+        float(min(feats.get('eval_depth', 0), 10)),
+        float(min(feats.get('retrieval_depth', 0), 7)),
+        float(min(feats.get('embedding_depth', 0), 5)),
+        float(min(feats.get('recsys_depth', 0), 7)),
+
+        # Career quality
+        float(min(feats.get('pre_llm_ml_months', 0), 60)),    # cap at 5yr
         float(min(feats.get('product_company_months', 0), 120)),  # cap at 10yr
         float(min(feats.get('services_months', 0), 120)),
         float(min(feats.get('yoe', 0), 20)),
+
+        # Disqualifiers
         float(feats.get('is_fundamentally_nontech', False)),
         float(feats.get('cv_speech_primary', False)),
         float(feats.get('is_title_chaser', False)),
+
+        # Location
         float(feats.get('in_india', False)),
         float(feats.get('in_target_city', False)),
         float(feats.get('willing_to_relocate', False)),
+
+        # Company + trajectory
         float(company_quality),
         float(trajectory),
+
+        # New signals
+        float(feats.get('edu_quality', 0.3)),
+        float(feats.get('has_research', False)),
+        float(feats.get('llm_plus_ir', False)),
+        float(min(feats.get('jd_keyword_count', 0), 20)),
+        float(feats.get('services_ratio', 0.0)),
+        float(feats.get('is_senior', False)),
+        float(feats.get('ml_consistency', 0.0)),
+        float(min(feats.get('scale_depth', 0), 6)),
+        float(feats.get('has_scale_mention', False)),  # has_prod_scale
     ], dtype=np.float32)
     return vec
 
@@ -108,7 +140,7 @@ def build_feature_matrix(
     company_scores: Optional[np.ndarray] = None,
     trajectory_scores: Optional[np.ndarray] = None,
 ) -> np.ndarray:
-    """Build (N, n_features) matrix for all candidates."""
+    """Build (N, N_FEATURES) matrix for all candidates."""
     n = len(all_features)
     X = np.zeros((n, N_FEATURES), dtype=np.float32)
     for i, feats in enumerate(all_features):
@@ -121,31 +153,21 @@ def build_feature_matrix(
 
 def train_ltr(
     X: np.ndarray,
-    labels: dict,  # {candidate_id: tier (0-5)}
+    labels: dict,
     candidate_ids: list,
     save_path: str = './artifacts/ltr_model.json',
-    n_estimators: int = 300,
-    max_depth: int = 4,
-    learning_rate: float = 0.05,
+    n_estimators: int = 500,
+    max_depth: int = 5,
+    learning_rate: float = 0.04,
+    subsample: float = 0.8,
+    colsample_bytree: float = 0.75,
 ) -> object:
-    """
-    Train XGBoost LambdaMART model.
-
-    Args:
-        X: (N, n_features) feature matrix for ALL candidates
-        labels: {candidate_id: tier} for the LABELED subset only
-        candidate_ids: ordered list of all candidate IDs (matches X rows)
-        save_path: where to save the trained model
-        ...
-    Returns:
-        Trained XGBoost model
-    """
+    """Train XGBoost LambdaMART model."""
     try:
         import xgboost as xgb
     except ImportError:
         raise ImportError("Install xgboost: pip install xgboost")
 
-    # Build training data from labeled subset
     id_to_idx = {cid: i for i, cid in enumerate(candidate_ids)}
     labeled_indices = []
     y_train = []
@@ -161,20 +183,20 @@ def train_ltr(
     X_train = X[labeled_indices]
     y_train = np.array(y_train, dtype=np.float32)
 
-    print(f"Training LTR on {len(y_train)} labeled samples")
-    print(f"  Label distribution: {dict(zip(*np.unique(y_train, return_counts=True)))}")
+    print(f"Training XGBoost LambdaMART on {len(y_train)} labeled samples")
+    print(f"  Features: {N_FEATURES}, Label dist: {dict(zip(*np.unique(y_train, return_counts=True)))}")
 
-    # XGBoost LambdaMART
-    # group=[len(y_train)] means all samples belong to one query
     model = xgb.XGBRanker(
         objective='rank:ndcg',
         n_estimators=n_estimators,
         max_depth=max_depth,
         learning_rate=learning_rate,
-        subsample=0.8,
-        colsample_bytree=0.8,
+        subsample=subsample,
+        colsample_bytree=colsample_bytree,
         reg_alpha=0.1,
         reg_lambda=1.0,
+        min_child_weight=3,
+        gamma=0.1,
         tree_method='hist',
         n_jobs=-1,
         random_state=42,
@@ -182,21 +204,77 @@ def train_ltr(
 
     model.fit(
         X_train, y_train,
-        group=[len(y_train)],  # one query group with all labeled samples
+        group=[len(y_train)],
         eval_set=[(X_train, y_train)],
         eval_group=[[len(y_train)]],
-        verbose=50,
+        verbose=100,
     )
 
-    # Save model
     model.save_model(save_path)
-    print(f"Model saved to {save_path}")
+    print(f"XGBoost model saved to {save_path}")
+    return model
 
+
+def train_lgb(
+    X: np.ndarray,
+    labels: dict,
+    candidate_ids: list,
+    save_path: str = './artifacts/lgb_model.txt',
+    n_estimators: int = 500,
+    max_depth: int = 5,
+    learning_rate: float = 0.04,
+) -> object:
+    """Train LightGBM LambdaMART model (for ensemble)."""
+    try:
+        import lightgbm as lgb
+    except ImportError:
+        print("LightGBM not installed — skipping. Install with: pip install lightgbm")
+        return None
+
+    id_to_idx = {cid: i for i, cid in enumerate(candidate_ids)}
+    labeled_indices = []
+    y_train = []
+
+    for cid, tier in labels.items():
+        if cid in id_to_idx:
+            labeled_indices.append(id_to_idx[cid])
+            y_train.append(int(tier))
+
+    X_train = X[labeled_indices]
+    y_train_arr = np.array(y_train, dtype=np.float32)
+
+    print(f"Training LightGBM LambdaMART on {len(y_train)} samples")
+
+    model = lgb.LGBMRanker(
+        n_estimators=n_estimators,
+        max_depth=max_depth,
+        learning_rate=learning_rate,
+        num_leaves=31,
+        subsample=0.8,
+        colsample_bytree=0.75,
+        reg_alpha=0.1,
+        reg_lambda=1.0,
+        min_child_samples=5,
+        objective='lambdarank',
+        metric='ndcg',
+        ndcg_eval_at=[10],
+        n_jobs=-1,
+        random_state=42,
+        verbose=-1,
+    )
+
+    model.fit(
+        X_train, y_train_arr,
+        group=[len(y_train)],
+    )
+
+    model.booster_.save_model(save_path)
+    print(f"LightGBM model saved to {save_path}")
     return model
 
 
 def load_ltr_model(path: str = './artifacts/ltr_model.json'):
-    """Load saved LTR model."""
+    """Load saved XGBoost LTR model."""
     try:
         import xgboost as xgb
     except ImportError:
@@ -210,8 +288,48 @@ def load_ltr_model(path: str = './artifacts/ltr_model.json'):
     return model
 
 
-def explain_ltr(model, X: np.ndarray, candidate_ids: list,
-                top_n: int = 20) -> None:
+def load_lgb_model(path: str = './artifacts/lgb_model.txt'):
+    """Load saved LightGBM model."""
+    try:
+        import lightgbm as lgb
+    except ImportError:
+        return None
+
+    if not Path(path).exists():
+        return None
+
+    return lgb.Booster(model_file=path)
+
+
+def ensemble_predict(xgb_model, lgb_model, X: np.ndarray,
+                     xgb_weight: float = 0.55, lgb_weight: float = 0.45) -> np.ndarray:
+    """Ensemble XGBoost + LightGBM predictions."""
+    def normalize(scores):
+        mn, mx = scores.min(), scores.max()
+        if mx > mn:
+            return (scores - mn) / (mx - mn)
+        return np.full_like(scores, 0.5)
+
+    scores = np.zeros(len(X), dtype=np.float32)
+    total_weight = 0.0
+
+    if xgb_model is not None:
+        xgb_raw = xgb_model.predict(X).astype(np.float32)
+        scores += xgb_weight * normalize(xgb_raw)
+        total_weight += xgb_weight
+
+    if lgb_model is not None:
+        lgb_raw = lgb_model.predict(X).astype(np.float32)
+        scores += lgb_weight * normalize(lgb_raw)
+        total_weight += lgb_weight
+
+    if total_weight > 0:
+        scores /= total_weight
+
+    return scores
+
+
+def explain_ltr(model, X: np.ndarray, candidate_ids: list, top_n: int = 20) -> None:
     """Print SHAP feature importance for top candidates."""
     try:
         import shap
@@ -220,11 +338,9 @@ def explain_ltr(model, X: np.ndarray, candidate_ids: list,
         return
 
     explainer = shap.TreeExplainer(model)
-    shap_values = explainer.shap_values(X[:1000])  # sample for speed
+    shap_values = explainer.shap_values(X[:1000])
 
     print("\nFeature importance (mean |SHAP|):")
     importance = np.abs(shap_values).mean(axis=0)
-    for i, (name, imp) in enumerate(
-        sorted(zip(FEATURE_NAMES, importance), key=lambda x: -x[1])[:15]
-    ):
-        print(f"  {name:<30} {imp:.4f}")
+    for name, imp in sorted(zip(FEATURE_NAMES, importance), key=lambda x: -x[1])[:15]:
+        print(f"  {name:<35} {imp:.4f}")

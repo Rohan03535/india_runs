@@ -1,23 +1,18 @@
 """
-auto_label.py — Automatically generate relevance tier labels for training LTR.
+auto_label.py — Auto-generate relevance tier labels for LTR training.
 
-Since we know the exact rules the ground truth was built from (they're in the JD),
-we can apply those rules systematically to create pseudo-labels.
+v2: Uses depth features and continuous signals for more nuanced tier assignment.
+    Depth = how many patterns matched (e.g., ranking_depth=5 is stronger signal
+    than ranking_depth=1). Tier-5 now requires depth evidence, not just boolean.
 
-This gives us ~500-1000 labeled examples to train LambdaMART on, which learns
-the optimal feature weights (instead of our hand-tuned ones).
-
-Tier definitions (matches competition ground truth):
-  5 — Perfect fit: 5-9yr applied ML at product co, shipped ranking/search/recsys,
-      eval framework evidence, pre-LLM ML, India/relocating, active, no disqualifiers
-  4 — Strong: one soft gap (notice >30d, location needs relocation, YOE slightly off band)
-  3 — Relevant: ML/IR/backend-ML at product co, missing one must-have [P@10 threshold]
-  2 — Adjacent: good tech background but wrong domain (SWE at product co, or ML at services)
-  1 — Weak: technical but no ML, or keyword-stuffer with wrong career
-  0 — Disqualified: non-tech roles, consulting-only career, honeypots, CV/speech-only
-
-This labels ALL candidates in the dataset deterministically.
-We then sample a balanced subset for LTR training.
+Tier definitions:
+  5 — Perfect: deep domain signals (depth>=2 for ranking+eval), pre-LLM ML,
+      product co, India, active, no disqualifiers
+  4 — Strong: strong signals but one gap (location, notice period, YOE slightly off)
+  3 — Relevant: has ranking/retrieval/recsys, product co, tech role
+  2 — Adjacent: tech background but wrong domain or services company
+  1 — Weak: tech role but shallow/no ML
+  0 — Disqualified: non-tech, services-only, CV/speech-primary, honeypot
 """
 
 import json
@@ -36,9 +31,8 @@ DATA_FILE = './data/candidates.jsonl'
 OUTPUT_LABELS = './eval/labels_auto.json'
 OUTPUT_LABELS_BALANCED = './eval/labels_balanced.json'
 
-# Behavioral thresholds for availability
-ACTIVE_THRESHOLD_DAYS = 90        # active within 90 days = "active"
-RESPONSE_RATE_THRESHOLD = 0.30    # response rate > 30% = "responsive"
+ACTIVE_THRESHOLD_DAYS = 90
+RESPONSE_RATE_THRESHOLD = 0.30
 
 from datetime import date
 REFERENCE_DATE = date(2026, 6, 5)
@@ -46,8 +40,7 @@ REFERENCE_DATE = date(2026, 6, 5)
 
 def compute_tier(features: dict, signals: dict, honeypot: bool) -> int:
     """
-    Assign relevance tier 0-5 based on the JD's explicit rules.
-    This is the closest approximation to the human-built ground truth.
+    Assign relevance tier 0-5 using v2 depth-aware logic.
     """
     # Tier 0: Absolute disqualifiers
     if honeypot:
@@ -59,14 +52,19 @@ def compute_tier(features: dict, signals: dict, honeypot: bool) -> int:
     if features.get('cv_speech_primary', False):
         return 0
 
-    # Count domain signals
-    domain_hits = sum([
-        features.get('has_retrieval', False),
-        features.get('has_ranking', False),
-        features.get('has_recsys', False),
-        features.get('has_embeddings', False),
-        features.get('has_vector_db', False),
-    ])
+    # Domain signals (boolean + depth)
+    domain_hits = features.get('domain_count', 0)
+    ranking_depth = features.get('ranking_depth', 0)
+    eval_depth = features.get('eval_depth', 0)
+    retrieval_depth = features.get('retrieval_depth', 0)
+    embedding_depth = features.get('embedding_depth', 0)
+    recsys_depth = features.get('recsys_depth', 0)
+
+    # Deep domain signal: multiple pattern matches = strong evidence
+    deep_ranking = ranking_depth >= 2
+    deep_eval = eval_depth >= 2
+    deep_retrieval = retrieval_depth >= 2
+
     has_eval = features.get('has_eval_fw', False)
     has_prod = features.get('has_prod_deploy', False)
     pre_llm = features.get('pre_llm_ml_months', 0)
@@ -78,6 +76,12 @@ def compute_tier(features: dict, signals: dict, honeypot: bool) -> int:
     title_chaser = features.get('is_title_chaser', False)
     has_tech_role = features.get('has_any_tech_role', False) or (
         features.get('n_ml_titles', 0) > 0)
+    services_ratio = features.get('services_ratio', 0.0)
+    jd_keywords = features.get('jd_keyword_count', 0)
+    edu_quality = features.get('edu_quality', 0.3)
+    is_senior = features.get('is_senior', False)
+    llm_plus_ir = features.get('llm_plus_ir', False)
+    has_research = features.get('has_research', False)
 
     # Behavioral availability
     last_active_str = signals.get('last_active_date', '')
@@ -91,60 +95,102 @@ def compute_tier(features: dict, signals: dict, honeypot: bool) -> int:
     is_responsive = signals.get('recruiter_response_rate', 0) >= RESPONSE_RATE_THRESHOLD
     open_to_work = signals.get('open_to_work_flag', False)
     notice_days = signals.get('notice_period_days', 60)
+    notice_ok = notice_days <= 60
 
-    # Location fit
     location_ok = in_city or (in_india and relocate) or in_india
 
-    # Tier 5: Perfect match — all boxes checked
-    if (
-        domain_hits >= 3          # strong domain signals
+    # ----------------------------------------------------------------
+    # Tier 5: Perfect match — DEEP domain signals, all boxes checked
+    # v2: requires depth evidence, not just boolean presence
+    # ----------------------------------------------------------------
+    tier5_domain = (
+        domain_hits >= 3           # broad coverage
+        and (deep_ranking or deep_eval or deep_retrieval)  # deep in ≥1 area
         and has_eval               # evaluation framework
         and has_prod               # production deployment
-        and pre_llm >= 12         # pre-LLM ML experience
+    )
+    tier5_quality = (
+        pre_llm >= 12             # pre-LLM ML experience
         and prod_co_months >= 24  # product company tenure
-        and 3 <= yoe <= 12        # experience range (generous)
-        and location_ok           # location fit
+        and 3 <= yoe <= 14        # experience range (generous)
+        and services_ratio < 0.15 # mostly product company career
+    )
+    tier5_context = (
+        location_ok               # location fit
         and is_active             # recently active
         and not title_chaser
-    ):
+    )
+
+    if tier5_domain and tier5_quality and tier5_context:
         return 5
 
-    # Tier 4: Strong — one soft gap
-    # Has most signals but missing one requirement
+    # ----------------------------------------------------------------
+    # Tier 4: Strong — one or two soft gaps
+    # ----------------------------------------------------------------
     tier5_checks = [
         domain_hits >= 3,
+        deep_ranking or deep_eval or deep_retrieval,
         has_eval,
         has_prod,
         pre_llm >= 12,
         prod_co_months >= 24,
-        3 <= yoe <= 12,
+        3 <= yoe <= 14,
+        services_ratio < 0.15,
         location_ok,
         is_active,
         not title_chaser,
     ]
     n_passing = sum(tier5_checks)
-    if n_passing >= 7:  # 7 out of 9 = one or two gaps
+    if n_passing >= 8:  # 8/11 = at most 3 gaps
         return 4
 
-    # Tier 3: Relevant — ML/IR/tech at product co, missing more requirements
+    # Tier 4 bonus: strong domain depth even without all checks
+    strong_domain_depth = (
+        (ranking_depth + eval_depth + retrieval_depth) >= 5
+        and domain_hits >= 2
+        and prod_co_months >= 12
+        and has_tech_role
+        and not title_chaser
+        and services_ratio < 0.5
+    )
+    if strong_domain_depth and n_passing >= 6:
+        return 4
+
+    # ----------------------------------------------------------------
+    # Tier 3: Relevant — some domain signals, tech career
+    # ----------------------------------------------------------------
     if (
-        domain_hits >= 1          # at least some domain presence
-        and prod_co_months >= 12  # some product company experience
-        and has_tech_role         # at least one tech title
-        and yoe >= 2              # not a fresh grad
+        domain_hits >= 1
+        and prod_co_months >= 12
+        and has_tech_role
+        and yoe >= 2
+        and services_ratio < 0.6
     ):
         return 3
 
-    # Tier 2: Adjacent — tech background but wrong domain or services company
+    # Tier 3 for LLM+IR combo (RAG builder pattern)
+    if (
+        llm_plus_ir
+        and has_tech_role
+        and prod_co_months >= 12
+        and yoe >= 3
+    ):
+        return 3
+
+    # ----------------------------------------------------------------
+    # Tier 2: Adjacent — tech but wrong domain / services company
+    # ----------------------------------------------------------------
     if has_tech_role and yoe >= 1:
-        # SWE at product co, or ML at services, or adjacent tech
         return 2
 
-    # Tier 1: Weak — some connection to tech but not ML
-    if features.get('has_any_tech_role', False) or features.get('n_ml_titles', 0) > 0:
+    # ----------------------------------------------------------------
+    # Tier 1: Weak — tech role but very junior or domain-less
+    # ----------------------------------------------------------------
+    if has_tech_role and yoe < 1:
+        return 1
+    if has_tech_role and services_ratio > 0.5 and domain_hits == 0:
         return 1
 
-    # Tier 0: Disqualified
     return 0
 
 
@@ -160,13 +206,15 @@ def main():
     n = len(candidate_ids)
     print(f"  {n:,} candidates")
 
-    # Generate labels for ALL candidates
-    print("Generating labels...")
+    print("Generating labels (v2 depth-aware)...")
     all_labels = {}
     tier_counts = Counter()
 
-    for cand in tqdm(open(DATA_FILE, encoding='utf-8'), total=n, desc='Labeling'):
-        cand = json.loads(cand.strip())
+    for cand_line in tqdm(open(DATA_FILE, encoding='utf-8'), total=n, desc='Labeling'):
+        cand_line = cand_line.strip()
+        if not cand_line:
+            continue
+        cand = json.loads(cand_line)
         cid = cand['candidate_id']
         if cid not in id_to_idx:
             continue
@@ -179,38 +227,42 @@ def main():
         all_labels[cid] = tier
         tier_counts[tier] += 1
 
-    print(f"\nLabel distribution:")
+    print(f"\nLabel distribution (v2):")
     for tier in sorted(tier_counts.keys(), reverse=True):
         count = tier_counts[tier]
         bar = '#' * (count // 100)
         print(f"  Tier {tier}: {count:6,}  {bar}")
 
-    # Save all labels
-    Path(OUTPUT_LABELS).parent.mkdir(exist_ok=True)
     import json as json_mod
+    Path(OUTPUT_LABELS).parent.mkdir(exist_ok=True)
     with open(OUTPUT_LABELS, 'w') as f:
         json_mod.dump(all_labels, f)
     print(f"\nSaved {len(all_labels):,} labels to {OUTPUT_LABELS}")
 
-    # Create balanced training set for LTR
-    # Use all tier 4-5 (rare), all tier 3 (moderate), sample tier 0-2
-    balanced = {}
+    # Create balanced training set
+    # Include ALL high-tier (rare), sample lower tiers generously
     import random
     random.seed(42)
 
     by_tier = {t: [cid for cid, tier in all_labels.items() if tier == t]
                for t in range(6)}
 
-    # Include all high tiers
-    for tier in [5, 4, 3]:
+    balanced = {}
+
+    # All tier 5 and 4 (rare — never sample them away)
+    for tier in [5, 4]:
         for cid in by_tier[tier]:
             balanced[cid] = tier
 
-    # Sample lower tiers (we have thousands but only need a representative sample)
-    for tier, n_sample in [(2, 500), (1, 300), (0, 200)]:
-        candidates_this_tier = by_tier[tier]
-        sampled = random.sample(candidates_this_tier,
-                                min(n_sample, len(candidates_this_tier)))
+    # All tier 3 (these are the tricky "relevant but not perfect" cases)
+    for cid in by_tier[3]:
+        balanced[cid] = 3
+
+    # Sample lower tiers — need enough for discrimination
+    tier_samples = [(2, 800), (1, 400), (0, 300)]
+    for tier, n_sample in tier_samples:
+        pool = by_tier[tier]
+        sampled = random.sample(pool, min(n_sample, len(pool)))
         for cid in sampled:
             balanced[cid] = tier
 
@@ -218,9 +270,9 @@ def main():
         json_mod.dump(balanced, f)
 
     balanced_dist = Counter(balanced.values())
-    print(f"\nBalanced training set: {len(balanced)} labels")
+    print(f"\nBalanced training set: {len(balanced):,} labels")
     for tier in sorted(balanced_dist.keys(), reverse=True):
-        print(f"  Tier {tier}: {balanced_dist[tier]}")
+        print(f"  Tier {tier}: {balanced_dist[tier]:,}")
     print(f"\nSaved to {OUTPUT_LABELS_BALANCED}")
     print("\nNext: python train_ltr.py --labels ./eval/labels_balanced.json")
 
