@@ -77,7 +77,7 @@ def train_neural_ranker(
     dataset = TensorDataset(X_tr_norm, y_tr, w_tr)
     loader = DataLoader(dataset, batch_size=256, shuffle=True)
 
-    print(f"Training neural ranker: {n_features} → {hidden_dims} → 1")
+    print(f"Training neural ranker: {n_features} -> {hidden_dims} -> 1")
     print(f"  {len(y_vals)} labeled candidates, {n_epochs} epochs")
 
     model.train()

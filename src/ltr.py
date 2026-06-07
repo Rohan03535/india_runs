@@ -84,15 +84,25 @@ FEATURE_NAMES = [
     'has_candidate_matching',# [40] candidate/talent/resume ranking (Redrob-specific)
     'recent_domain_ratio',  # [41] fraction of domain signals in most recent 2 roles
     'pre_llm_domain_months',# [42] months in ranking/retrieval/recsys before 2022
+
+    # --- v4: Population-relative percentile features (ranking is relative!) ---
+    'domain_percentile',    # [43] percentile of total domain depth vs all candidates
+    'experience_percentile',# [44] percentile of pre-LLM domain months vs population
+    'pedigree_percentile',  # [45] percentile of (company+edu+trajectory) vs population
+    'keyword_percentile',   # [46] percentile of JD keyword + tool specificity
 ]
 
+# Number of base features (computed per-candidate, before percentile augmentation)
+N_BASE_FEATURES = 43
 N_FEATURES = len(FEATURE_NAMES)
+N_PERCENTILE_FEATURES = N_FEATURES - N_BASE_FEATURES
 
 
 def features_to_vector(feats: dict, behavioral_mult: float = 0.0,
                        company_quality: float = 0.5,
                        trajectory: float = 0.5) -> np.ndarray:
-    """Convert features dict + supplementary scores to fixed-length vector."""
+    """Convert features dict to BASE feature vector (N_BASE_FEATURES=43).
+    Percentile features are appended later by augment_with_percentiles()."""
     vec = np.array([
         # Domain (binary)
         float(feats.get('has_retrieval', False)),
@@ -155,6 +165,43 @@ def features_to_vector(feats: dict, behavioral_mult: float = 0.0,
     return vec
 
 
+def augment_with_percentiles(X_base: np.ndarray) -> np.ndarray:
+    """
+    Append population-relative percentile features to the base matrix.
+
+    Ranking is inherently RELATIVE: a candidate's percentile rank within the
+    pool is a stronger signal than their raw feature value. This computes 4
+    composite percentile features from the base feature columns.
+
+    X_base: (N, N_BASE_FEATURES) base matrix
+    Returns: (N, N_FEATURES) augmented matrix
+    """
+    n = X_base.shape[0]
+
+    def percentile_rank(values):
+        """Convert raw values to percentile ranks in [0, 1]."""
+        order = np.argsort(np.argsort(values))
+        return (order / max(n - 1, 1)).astype(np.float32)
+
+    # Base feature indices (from FEATURE_NAMES order)
+    # Domain depth = ranking[9] + eval[10] + retrieval[11] + embedding[12] + recsys[13]
+    domain_depth = X_base[:, 9] + X_base[:, 10] + X_base[:, 11] + X_base[:, 12] + X_base[:, 13]
+    # Experience = pre_llm_domain_months[42]
+    experience = X_base[:, 42]
+    # Pedigree = company_quality[24] + edu_quality[26] + trajectory[25]
+    pedigree = X_base[:, 24] + X_base[:, 26] + X_base[:, 25]
+    # Keyword = jd_keyword_count[29] + tool_specificity[38]
+    keyword = X_base[:, 29] + X_base[:, 38]
+
+    domain_pct = percentile_rank(domain_depth)
+    exp_pct = percentile_rank(experience)
+    pedigree_pct = percentile_rank(pedigree)
+    keyword_pct = percentile_rank(keyword)
+
+    percentiles = np.column_stack([domain_pct, exp_pct, pedigree_pct, keyword_pct])
+    return np.concatenate([X_base, percentiles.astype(np.float32)], axis=1)
+
+
 def build_feature_matrix(
     all_features: list,
     behavioral_mults: np.ndarray,
@@ -162,18 +209,20 @@ def build_feature_matrix(
     trajectory_scores: Optional[np.ndarray] = None,
     tfidf_scores: Optional[np.ndarray] = None,
 ) -> np.ndarray:
-    """Build (N, N_FEATURES) matrix for all candidates."""
+    """Build (N, N_FEATURES) matrix: base features + percentile augmentation."""
     n = len(all_features)
-    X = np.zeros((n, N_FEATURES), dtype=np.float32)
+    X_base = np.zeros((n, N_BASE_FEATURES), dtype=np.float32)
     for i, feats in enumerate(all_features):
         cq = float(company_scores[i]) if company_scores is not None else 0.5
         tr = float(trajectory_scores[i]) if trajectory_scores is not None else 0.5
         beh = float(behavioral_mults[i])
-        # Inject TF-IDF score as a feature
         if tfidf_scores is not None:
             feats = dict(feats)  # shallow copy to avoid mutating cached dict
             feats['tfidf_score'] = float(tfidf_scores[i])
-        X[i] = features_to_vector(feats, beh, cq, tr)
+        X_base[i] = features_to_vector(feats, beh, cq, tr)
+
+    # Augment with population-relative percentile features
+    X = augment_with_percentiles(X_base)
     return X
 
 
