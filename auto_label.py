@@ -274,7 +274,7 @@ def main():
         balanced[cid] = 3
 
     # Sample lower tiers — need enough for discrimination
-    tier_samples = [(2, 800), (1, 400), (0, 300)]
+    tier_samples = [(2, 800), (1, 400), (0, 300)]  # standard balanced
     for tier, n_sample in tier_samples:
         pool = by_tier[tier]
         sampled = random.sample(pool, min(n_sample, len(pool)))
@@ -283,6 +283,26 @@ def main():
 
     with open(OUTPUT_LABELS_BALANCED, 'w') as f:
         json_mod.dump(balanced, f)
+
+    # Also create a LARGE training set (4x more data) for better margin learning
+    large = {}
+    for tier in [5, 4, 3]:
+        for cid in by_tier[tier]:
+            large[cid] = tier
+    large_samples = [(2, 5000), (1, 1000), (0, 2000)]
+    for tier, n_sample in large_samples:
+        pool = by_tier[tier]
+        sampled = random.sample(pool, min(n_sample, len(pool)))
+        for cid in sampled:
+            large[cid] = tier
+    OUTPUT_LARGE = './eval/labels_large.json'
+    with open(OUTPUT_LARGE, 'w') as f:
+        json_mod.dump(large, f)
+    large_dist = Counter(large.values())
+    print(f"\nLarge training set: {len(large):,} labels")
+    for tier in sorted(large_dist.keys(), reverse=True):
+        print(f"  Tier {tier}: {large_dist[tier]:,}")
+    print(f"Saved to {OUTPUT_LARGE}")
 
     balanced_dist = Counter(balanced.values())
     print(f"\nBalanced training set: {len(balanced):,} labels")
