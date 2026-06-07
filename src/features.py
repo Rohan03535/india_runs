@@ -289,13 +289,53 @@ CANDIDATE_MATCHING_PATS = [_c(p) for p in [
     r'\b(hiring.{0,20}(algorithm|ranking|matching|intelligence))\b',
 ]]
 
-# Senior role indicators
-SENIOR_ROLE_PATS = [_c(p) for p in [
-    r'\b(staff|principal|distinguished|fellow)\s*(machine learning|ML|AI|data|NLP|search|ranking|engineer|scientist|researcher)\b',
-    r'\b(lead|head|director|vp|vice president)\s*(of\s*)?(ML|AI|data science|machine learning|engineering|research|ranking|search)\b',
-    r'\b(chief\s*(AI|ML|data|technology|science)|CTO|CDS|CAO)\b',
-    r'\b(senior|sr\.?)\s*(staff|principal)\b',
-    r'\bML\s*(architect|tech.lead|engineering.lead|manager)\b',
+# Hands-on senior roles — JD wants Staff/Principal who STILL CODE
+HANDS_ON_SENIOR_PATS = [_c(p) for p in [
+    r'\b(staff|principal|senior staff|distinguished)\s*(machine learning|ML|AI|data|NLP|search|ranking|software)?\s*(engineer|scientist)\b',
+    r'\b(senior|sr\.?)\s*(machine learning|ML|AI|NLP|search|ranking|software|applied)\s*(engineer|scientist)\b',
+    r'\b(lead\s*(engineer|scientist)|tech\s*lead|technical\s*lead)\b',
+]]
+
+# Management/architecture titles — JD DISQUALIFIES "stopped coding 18+ months"
+# "senior engineer who hasn't written production code... moved into architecture/tech-lead"
+MANAGEMENT_TITLE_PATS = [_c(p) for p in [
+    r'\b(director|vp|vice president|head of|chief|c-level|cto|ceo|coo)\b',
+    r'\b(engineering manager|eng manager|em\b|people manager|delivery manager|program manager)\b',
+    r'\b(senior manager|group manager|general manager|associate director)\b',
+]]
+
+# Pure-architecture titles (no hands-on coding implied)
+ARCHITECT_TITLE_PATS = [_c(p) for p in [
+    r'\b(solution architect|enterprise architect|software architect|principal architect|chief architect)\b',
+    r'\b(technical architect|cloud architect|data architect|ML architect|AI architect)\b',
+]]
+
+# Academic / research-only role titles (JD: "pure research without production" = DQ)
+ACADEMIC_TITLE_PATS = [_c(p) for p in [
+    r'\b(postdoc|post.doctoral|post.doc|phd student|ph\.?d\.? candidate|doctoral)\b',
+    r'\b(research assistant|research associate|research fellow|research scholar|research scientist)\b',
+    r'\b(professor|asst\.? professor|associate professor|assistant professor|lecturer|faculty)\b',
+    r'\b(visiting researcher|visiting scholar|academic|teaching assistant)\b',
+]]
+
+# Academic employers (universities, research institutes — not product companies)
+ACADEMIC_EMPLOYER_PATS = [_c(p) for p in [
+    r'\b(university|institute of technology|research institute|national lab|laboratory)\b',
+    r'\b(iit |iisc|iiit|mit |stanford|berkeley|cmu|max planck|inria|cnrs)\b',
+    r'\b(college|académie|polytechnic|research center|research centre)\b',
+]]
+
+# Hands-on technical work signal (proves they still code)
+HANDS_ON_WORK_PATS = [_c(p) for p in [
+    r'\b(built|coded|implemented|developed|wrote|programmed|engineered|designed and built)\b',
+    r'\b(deployed|shipped|launched|trained|fine.tuned|optimized|debugged|refactored)\b',
+    r'\b(python|pytorch|tensorflow|code|codebase|pull request|commit|repository)\b',
+]]
+
+# External validation signal (papers, talks, OSS) — JD wants this for long-tenure folks
+EXTERNAL_VALIDATION_PATS = [_c(p) for p in [
+    r'\b(published|paper|patent|open.source|github|talk|keynote|conference|blog)\b',
+    r'\b(NeurIPS|ICML|ICLR|ACL|EMNLP|SIGIR|KDD|RecSys|arxiv|kaggle)\b',
 ]]
 
 
@@ -512,12 +552,53 @@ def extract_features(candidate):
     # ---- NEW: Education quality ---------------------------------------------
     edu_quality = _compute_education_quality(education)
 
-    # ---- NEW: Seniority signals ---------------------------------------------
+    # ---- Seniority signals (v4: distinguish hands-on senior vs management) ---
     current_title_str = profile.get('current_title', '') or ''
     all_title_text = current_title_str + ' ' + ' '.join(
         r.get('title', '') for r in career
     )
-    is_senior = _any_match(all_title_text, SENIOR_ROLE_PATS)
+    # Hands-on senior (Staff/Principal/Senior eng who still codes) = POSITIVE
+    is_senior = _any_match(all_title_text, HANDS_ON_SENIOR_PATS)
+
+    # ---- v4: JD disqualifier signals ----------------------------------------
+    # Sort career most-recent-first to inspect recent roles
+    try:
+        career_recent = sorted(career, key=lambda r: r.get('start_date', '2000-01-01'),
+                               reverse=True)
+    except Exception:
+        career_recent = career
+
+    # (A) STOPPED CODING: recent role is management/architecture w/o hands-on work.
+    # JD: "senior engineer who hasn't written production code in last 18 months
+    # because moved into 'architecture' or 'tech lead' roles — will not move forward"
+    stopped_coding = False
+    if career_recent:
+        recent_role = career_recent[0]
+        recent_title = recent_role.get('title', '')
+        recent_desc = recent_role.get('description', '')
+        is_mgmt = (_any_match(recent_title, MANAGEMENT_TITLE_PATS) or
+                   _any_match(recent_title, ARCHITECT_TITLE_PATS))
+        recent_hands_on = _any_match(recent_desc, HANDS_ON_WORK_PATS)
+        # Management title in recent role + no hands-on coding signal = stopped coding
+        if is_mgmt and not recent_hands_on:
+            stopped_coding = True
+
+    # (B) RESEARCH-ONLY: academic/research career WITHOUT production deployment.
+    # JD: "pure research environments without any production deployment — we will not move forward"
+    n_academic_titles = sum(_any_match(r.get('title', ''), ACADEMIC_TITLE_PATS) for r in career)
+    n_academic_employers = sum(_any_match(r.get('company', ''), ACADEMIC_EMPLOYER_PATS) for r in career)
+    academic_heavy = (n_academic_titles >= max(1, len(career) // 2) or
+                      n_academic_employers >= max(1, len(career) // 2))
+    has_production = has_prod_deploy or _any_match(career_prose, SHIPPED_DOMAIN_PATS)
+    research_only = academic_heavy and not has_production
+
+    # (C) CLOSED-SOURCE NO VALIDATION: 5+ yrs single-company, no papers/talks/OSS.
+    # JD: "entirely on closed-source proprietary systems for 5+ years without
+    # external validation (papers, talks, open-source)"
+    has_external_validation = _any_match(full_text, EXTERNAL_VALIDATION_PATS)
+    longest_tenure = max((r.get('duration_months', 0) for r in career), default=0)
+    closed_no_validation = (longest_tenure >= 60 and not has_external_validation
+                            and len(career) <= 2)
 
     # ---- v3: New high-signal features ------------------------------------------
 
@@ -709,6 +790,11 @@ def extract_features(candidate):
 
         # --- NEW: Seniority ---
         'is_senior': is_senior,
+
+        # --- v4: JD disqualifier signals ---
+        'stopped_coding': stopped_coding,
+        'research_only': research_only,
+        'closed_no_validation': closed_no_validation,
 
         # --- v3: High-signal features ---
         'shipped_domain': shipped_domain,

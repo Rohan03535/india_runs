@@ -164,6 +164,18 @@ def compute_evidence_score(features):
     if features.get('cv_speech_primary', False):
         score *= 0.30
 
+    # v4: Pure research without production deployment (explicit JD disqualifier)
+    if features.get('research_only', False):
+        score *= 0.15
+
+    # v4: Senior who stopped coding (management/architect, no recent hands-on)
+    if features.get('stopped_coding', False):
+        score *= 0.45
+
+    # v4: 5+ years closed-source with no external validation (papers/talks/OSS)
+    if features.get('closed_no_validation', False):
+        score *= 0.70
+
     # Title-chasing pattern (switches every ~1.5 years for title bumps)
     if features.get('is_title_chaser', False):
         score *= 0.72

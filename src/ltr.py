@@ -85,6 +85,11 @@ FEATURE_NAMES = [
     'recent_domain_ratio',  # [41] fraction of domain signals in most recent 2 roles
     'pre_llm_domain_months',# [42] months in ranking/retrieval/recsys before 2022
 
+    # --- v4: JD disqualifier signals (negative — from explicit JD "do NOT want") ---
+    'stopped_coding',       # [43] mgmt/architect recent role, no hands-on (JD DQ)
+    'research_only',        # [44] academic/research career, no production (JD DQ)
+    'closed_no_validation', # [45] 5+yr closed-source, no papers/talks/OSS (JD DQ)
+
     # --- v4: Population-relative percentile features (ranking is relative!) ---
     'domain_percentile',    # [43] percentile of total domain depth vs all candidates
     'experience_percentile',# [44] percentile of pre-LLM domain months vs population
@@ -93,7 +98,7 @@ FEATURE_NAMES = [
 ]
 
 # Number of base features (computed per-candidate, before percentile augmentation)
-N_BASE_FEATURES = 43
+N_BASE_FEATURES = 46
 N_FEATURES = len(FEATURE_NAMES)
 N_PERCENTILE_FEATURES = N_FEATURES - N_BASE_FEATURES
 
@@ -161,6 +166,10 @@ def features_to_vector(feats: dict, behavioral_mult: float = 0.0,
         float(feats.get('has_candidate_matching', False)),
         float(feats.get('recent_domain_ratio', 0.5)),
         float(min(feats.get('pre_llm_domain_months', 0), 60)),
+        # v4 disqualifier signals
+        float(feats.get('stopped_coding', False)),
+        float(feats.get('research_only', False)),
+        float(feats.get('closed_no_validation', False)),
     ], dtype=np.float32)
     return vec
 

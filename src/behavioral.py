@@ -134,4 +134,18 @@ def compute_behavioral_multiplier(signals):
     elif github < 10:
         mult *= 0.99    # Linked but barely active — very mild penalty
 
+    # ---- 11. Actively job-hunting (applications submitted) ------------------
+    # The strongest "actually available" signal: they're applying to jobs NOW.
+    # JD wants candidates "we can actually talk to" / "in the job market".
+    apps = int(signals.get('applications_submitted_30d', 0))
+    if apps >= 5:
+        mult *= 1.06    # Actively applying — clearly in the market
+    elif apps >= 1:
+        mult *= 1.03    # Some recent activity
+
+    # ---- 12. Recruiter demand (profile views) -------------------------------
+    # Many recruiters viewing the profile = market validates this candidate
+    views = min(int(signals.get('profile_views_received_30d', 0)), 50)
+    mult *= 1.0 + 0.001 * views     # up to 1.05 bonus at 50+ views
+
     return max(0.3, min(1.4, mult))

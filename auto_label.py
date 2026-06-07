@@ -51,6 +51,9 @@ def compute_tier(features: dict, signals: dict, honeypot: bool) -> int:
         return 0
     if features.get('cv_speech_primary', False):
         return 0
+    # v4: Pure research without production = explicit JD disqualifier
+    if features.get('research_only', False):
+        return 0
 
     # Domain signals (boolean + depth)
     domain_hits = features.get('domain_count', 0)
@@ -88,6 +91,9 @@ def compute_tier(features: dict, signals: dict, honeypot: bool) -> int:
     tool_specificity = features.get('tool_specificity_count', 0)
     eval_ownership = features.get('eval_ownership', False)
     has_candidate_matching = features.get('has_candidate_matching', False)
+    # v4 disqualifier signals
+    stopped_coding = features.get('stopped_coding', False)
+    closed_no_validation = features.get('closed_no_validation', False)
 
     # Behavioral availability
     last_active_str = signals.get('last_active_date', '')
@@ -129,8 +135,12 @@ def compute_tier(features: dict, signals: dict, honeypot: bool) -> int:
     # v3 bonus: shipped a domain system + eval ownership = strong tier-5
     tier5_bonus = shipped_domain and (eval_ownership or eval_depth >= 3)
 
-    if (tier5_domain and tier5_quality and tier5_context) or (tier5_bonus and tier5_domain and prod_co_months >= 12 and is_active):
-        return 5
+    # v4: someone who stopped coding (mgmt/architect, no recent hands-on) cannot be
+    # tier-5 — JD explicitly disqualifies "moved into architecture/tech-lead, no code"
+    if not stopped_coding:
+        if (tier5_domain and tier5_quality and tier5_context) or \
+           (tier5_bonus and tier5_domain and prod_co_months >= 12 and is_active):
+            return 5
 
     # ----------------------------------------------------------------
     # Tier 4: Strong — one or two soft gaps

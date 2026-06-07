@@ -55,7 +55,7 @@ def lf_domain(feats, signals, honeypot):
     Focuses ONLY on: do they have deep ranking/retrieval/recsys + eval + shipped?"""
     if honeypot or feats.get('is_fundamentally_nontech') or feats.get('services_only'):
         return 0
-    if feats.get('cv_speech_primary'):
+    if feats.get('cv_speech_primary') or feats.get('research_only'):
         return 0
 
     domain_hits = feats.get('domain_count', 0)
@@ -187,10 +187,13 @@ def lf_shipped(feats, signals, honeypot):
     if not feats.get('has_any_tech_role', False):
         return 0
 
+    # v4: stopped-coding caps at tier 3 (JD: senior who stopped coding = DQ)
+    cap = 3 if feats.get('stopped_coding') else 5
+
     if shipped and shipped_depth >= 2 and has_scale and domain_hits >= 2 and has_eval:
-        return 5
+        return min(5, cap)
     if shipped and (has_scale or domain_hits >= 2) and has_eval:
-        return 4
+        return min(4, cap)
     if shipped or (has_prod and domain_hits >= 2):
         return 3
     if has_prod or domain_hits >= 1:

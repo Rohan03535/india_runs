@@ -159,6 +159,12 @@ def generate_reasoning(
         concerns.append("consulting-only career (TCS/Infosys/Wipro) — JD disqualifier")
     if features.get('cv_speech_primary'):
         concerns.append("CV/speech primary, no NLP/IR/ranking signals")
+    if features.get('research_only'):
+        concerns.append("pure-research career with no production deployment — explicit JD disqualifier")
+    if features.get('stopped_coding'):
+        concerns.append("recent role is management/architecture with no hands-on coding signal (JD wants people who still write code)")
+    if features.get('closed_no_validation'):
+        concerns.append("long single-company tenure with no external validation (papers/talks/OSS)")
     if features.get('is_title_chaser'):
         concerns.append("title-chasing pattern (short stints)")
     if not features.get('in_india') and not features.get('willing_to_relocate'):
