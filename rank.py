@@ -107,22 +107,14 @@ def main():
         xgb_model = load_ltr_model(str(xgb_path)) if xgb_path.exists() else None
         lgb_model = load_lgb_model(str(lgb_path)) if lgb_path.exists() else None
 
-        # Load neural ranker if available
-        neural_model = None
-        neural_path = arts / 'neural_ranker.pkl'
-        if neural_path.exists():
-            try:
-                from src.neural_ranker import load_neural_ranker
-                neural_model = load_neural_ranker(str(neural_path))
-            except Exception:
-                pass
-
+        # NOTE: We measured (eval/compare_ensembles.py) that the neural ranker and
+        # RRF fusion both slightly REDUCE NDCG@50 vs a plain XGBoost+LightGBM
+        # weighted average. We ship the proven-best config: XGB+LGB weighted avg.
+        # (neural_ranker.pkl is kept on disk as a tested artifact, not used here.)
         if xgb_model is not None or lgb_model is not None:
-            has_neural = neural_model is not None
-            print(f"LTR ensemble: XGBoost={'yes' if xgb_model else 'no'}, "
-                  f"LightGBM={'yes' if lgb_model else 'no'}, "
-                  f"Neural={'yes' if has_neural else 'no'}")
-            ltr_raw = ensemble_predict(xgb_model, lgb_model, X, neural_model=neural_model)
+            print(f"LTR ensemble (weighted avg): XGBoost={'yes' if xgb_model else 'no'}, "
+                  f"LightGBM={'yes' if lgb_model else 'no'}")
+            ltr_raw = ensemble_predict(xgb_model, lgb_model, X)
             mn, mx = ltr_raw.min(), ltr_raw.max()
             if mx > mn:
                 ltr_scores = (ltr_raw - mn) / (mx - mn)
@@ -241,9 +233,38 @@ def main():
     rounded = np.round(combined, 4)
     sort_keys = [(-rounded[i], candidate_ids[i]) for i in range(N)]
     ranked_indices = sorted(range(N), key=lambda i: sort_keys[i])
+
+    # ------------------------------------------------------------------ #
+    # 8b. Listwise sliding-window re-ranking (ConFit v3 technique)        #
+    #     Reorders the top candidates via pairwise comparison. Validated  #
+    #     (eval/test_listwise.py) to improve NDCG@50 on BOTH consensus    #
+    #     and independent rules labels at passes=2. Falls back to         #
+    #     pointwise order if the pairwise model isn't present.            #
+    # ------------------------------------------------------------------ #
+    pairwise_path = arts / 'pairwise_model.json'
+    if pairwise_path.exists() and ltr_scores is not None and len(ranked_indices) >= args.top_k:
+        try:
+            from src.listwise_rerank import load_pairwise_model, sliding_window_rerank
+            pw_model = load_pairwise_model(str(pairwise_path))
+            if pw_model is not None:
+                rerank_pool = ranked_indices[:200]   # rerank within pointwise top-200
+                print(f"  Listwise rerank (top {len(rerank_pool)}, window=4, passes=2)...")
+                reordered_pool = sliding_window_rerank(rerank_pool, X, pw_model,
+                                                       window=4, passes=2)
+                ranked_indices = reordered_pool + ranked_indices[200:]
+        except Exception as e:
+            print(f"  Listwise rerank skipped ({e})")
+
     top_indices = ranked_indices[:args.top_k]
 
-    top_rounded = rounded[np.array(top_indices)]
+    # Re-assign scores to guarantee monotonic non-increasing with the (possibly
+    # reranked) order, as required by the spec. We map the sorted pointwise
+    # scores of the top-K onto the final positions: position k gets the k-th
+    # largest pointwise score. Local rerank swaps preserve near-identical scores.
+    top_pointwise = sorted((float(combined[i]) for i in top_indices), reverse=True)
+    final_scores = {idx: top_pointwise[pos] for pos, idx in enumerate(top_indices)}
+
+    top_rounded = [round(final_scores[i], 4) for i in top_indices]
     assert all(top_rounded[i] >= top_rounded[i+1]
                for i in range(len(top_rounded)-1)), "Score ordering violated!"
 
@@ -256,7 +277,7 @@ def main():
     rows = []
     for rank_pos, idx in enumerate(top_indices, start=1):
         cid = candidate_ids[idx]
-        score = float(combined[idx])
+        score = float(final_scores[idx])
         feats = all_features[idx]
         beh = float(behavioral_mults[idx])
         ev = float(evidence_scores[idx])

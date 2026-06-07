@@ -92,9 +92,9 @@ def main():
     else:
         lgb_model = None
 
-    # ---- Train Neural Ranker ----
+    # ---- Train Neural Ranker (kept as tested artifact; not in default blend) ----
     if not args.xgb_only:
-        print("\nTraining neural ranker...")
+        print("\nTraining neural ranker (diagnostic artifact)...")
         try:
             from src.neural_ranker import train_neural_ranker
             train_neural_ranker(
@@ -104,6 +104,16 @@ def main():
             )
         except Exception as e:
             print(f"  Neural ranker failed: {e}")
+
+    # ---- Train pairwise model for listwise sliding-window rerank ----
+    print("\nTraining pairwise comparison model (for listwise rerank)...")
+    try:
+        from src.listwise_rerank import train_pairwise_model
+        train_pairwise_model(X, labels, candidate_ids,
+                             save_path=str(arts / 'pairwise_model.json'))
+        print("  Pairwise model saved.")
+    except Exception as e:
+        print(f"  Pairwise model failed: {e}")
 
     # ---- Feature importance ----
     print("\nXGBoost Feature importance (gain-based):")

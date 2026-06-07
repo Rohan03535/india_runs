@@ -442,6 +442,52 @@ def ensemble_predict(xgb_model, lgb_model, X: np.ndarray,
     return scores
 
 
+def ensemble_predict_rrf(xgb_model, lgb_model, X: np.ndarray,
+                         neural_model=None, k: int = 60,
+                         weights=(0.50, 0.35, 0.15)) -> np.ndarray:
+    """
+    Reciprocal Rank Fusion (RRF) ensemble.
+
+    Instead of averaging normalized SCORES (sensitive to score distribution),
+    RRF fuses RANKS: score(d) = sum_m w_m / (k + rank_m(d)).
+
+    Rank-based fusion is robust to differing score scales across models and is
+    a standard winner in IR/ranking competitions. We test it against weighted
+    averaging and keep whichever is more robust (see eval/compare_ensembles.py).
+    """
+    n = len(X)
+    model_ranks = []
+    model_weights = []
+
+    raw_list = []
+    if xgb_model is not None:
+        raw_list.append((xgb_model.predict(X).astype(np.float32), weights[0]))
+    if lgb_model is not None:
+        raw_list.append((lgb_model.predict(X).astype(np.float32), weights[1]))
+    if neural_model is not None:
+        try:
+            from src.neural_ranker import predict_neural
+            nr = predict_neural(neural_model, X)
+            if nr is not None:
+                raw_list.append((nr.astype(np.float32), weights[2]))
+        except Exception:
+            pass
+
+    fused = np.zeros(n, dtype=np.float64)
+    for raw, w in raw_list:
+        # rank 1 = best (highest raw score)
+        order = np.argsort(raw)[::-1]
+        ranks = np.empty(n, dtype=np.float64)
+        ranks[order] = np.arange(1, n + 1)
+        fused += w / (k + ranks)
+
+    # Normalize to [0,1] for downstream blending/behavioral multiply
+    mn, mx = fused.min(), fused.max()
+    if mx > mn:
+        fused = (fused - mn) / (mx - mn)
+    return fused.astype(np.float32)
+
+
 def explain_ltr(model, X: np.ndarray, candidate_ids: list, top_n: int = 20) -> None:
     """Print SHAP feature importance for top candidates."""
     try:

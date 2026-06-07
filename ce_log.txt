@@ -1,0 +1,28 @@
+Loading artifacts for initial LTR ranking...
+  Using LTR model for initial ranking...
+  Top 5000 candidates selected (score range: 1.316 - 0.0097)
+CrossEncoder load failed: Path artifacts\ce-model not found
+Downloading BAAI/bge-reranker-base...
+Saved to artifacts\ce-model
+Loading prose for 5,000 candidates...
+
+Running cross-encoder on 5,000 candidates...
+  Batch size: 16
+  Estimated time: ~20-40 minutes on CPU
+
+Saved ce_scores.npy: shape=(100000,)
+  Scored: 5,000/100,000 candidates
+  Score range: 0.5000 - 0.7305
+  Median of scored: 0.5035
+
+Top 10 by cross-encoder score:
+   1. CAND_0002025  CE=0.7305
+   2. CAND_0041611  CE=0.7304
+   3. CAND_0088025  CE=0.7304
+   4. CAND_0071974  CE=0.7301
+   5. CAND_0046525  CE=0.7301
+   6. CAND_0039754  CE=0.7301
+   7. CAND_0077337  CE=0.7301
+   8. CAND_0005538  CE=0.7300
+   9. CAND_0094759  CE=0.7299
+  10. CAND_0018499  CE=0.7296
