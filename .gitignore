@@ -8,3 +8,13 @@ __pycache__/
 dist/
 build/
 .pytest_cache/
+# Log files from background runs
+*_log.txt
+*_err.txt
+ce_log.txt
+ce_err.txt
+embed_log.txt
+embed_err.txt
+recompute_log.txt
+recompute_err.txt
+embed_log.txt
