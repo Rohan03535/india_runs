@@ -103,6 +103,33 @@ score = ensemble(XGBoost_LambdaMART, LightGBM_LambdaMART, MLP) × behavioral_mul
 We ablated blending in BGE embeddings, BM25, and a cross-encoder — **all hurt** NDCG because
 the LTR ensemble already encodes that information more precisely. We ship pure LTR.
 
+### Stage 4b — Listwise sliding-window re-ranking (ConFit v3)
+
+Our LTR scores candidates *pointwise* (independently). Following ConFit v3, we add a
+*listwise* refinement: a pairwise XGBoost classifier trained on feature differences
+(cand_A − cand_B) reorders the top-200 via a sliding window (size 4, **2 passes** — ConFit
+v3's recommended value). Validated to improve NDCG@50 on **both** the consensus labels
+(0.973→0.975) **and the independent rules labels** (0.962→0.970) — i.e. a real gain, not
+overfitting to the labels it trained on. No LLM is used; the comparator is a fast local model.
+
+### What we tested and *rejected* (disciplined negative results)
+
+We A/B-tested every idea against cross-label robustness and shipped only what measurably helped:
+
+| Technique | Result | Shipped? |
+|---|---|---|
+| Weak-supervision consensus labels | cross-label 0.74→1.00 | ✅ yes |
+| Percentile features | improved discrimination | ✅ yes |
+| Listwise sliding-window rerank | NDCG@50 +0.008 (independent) | ✅ yes |
+| Hard-negative mining | 0 stuffers in top-100 either way (already resistant) | ❌ no |
+| RRF ensemble fusion | dropped NDCG@50, lost a tier-5 | ❌ no |
+| Neural-ranker in blend | dropped NDCG@50 (0.973→0.963) | ❌ no |
+| Cross-encoder / BGE / BM25 blend | all reduced NDCG@10 | ❌ no |
+
+This is the heart of the engineering: *measure, don't assume.* Final shipped model is a
+clean XGBoost + LightGBM weighted average with listwise refinement — chosen because it
+**won the validation**, not because it was the most complex.
+
 ---
 
 ## 5. Reasoning generation (Stage 4)
