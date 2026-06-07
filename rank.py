@@ -107,10 +107,22 @@ def main():
         xgb_model = load_ltr_model(str(xgb_path)) if xgb_path.exists() else None
         lgb_model = load_lgb_model(str(lgb_path)) if lgb_path.exists() else None
 
+        # Load neural ranker if available
+        neural_model = None
+        neural_path = arts / 'neural_ranker.pkl'
+        if neural_path.exists():
+            try:
+                from src.neural_ranker import load_neural_ranker
+                neural_model = load_neural_ranker(str(neural_path))
+            except Exception:
+                pass
+
         if xgb_model is not None or lgb_model is not None:
+            has_neural = neural_model is not None
             print(f"LTR ensemble: XGBoost={'yes' if xgb_model else 'no'}, "
-                  f"LightGBM={'yes' if lgb_model else 'no'}")
-            ltr_raw = ensemble_predict(xgb_model, lgb_model, X)
+                  f"LightGBM={'yes' if lgb_model else 'no'}, "
+                  f"Neural={'yes' if has_neural else 'no'}")
+            ltr_raw = ensemble_predict(xgb_model, lgb_model, X, neural_model=neural_model)
             mn, mx = ltr_raw.min(), ltr_raw.max()
             if mx > mn:
                 ltr_scores = (ltr_raw - mn) / (mx - mn)

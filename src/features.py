@@ -238,6 +238,57 @@ JD_EXACT_KEYWORDS = [
     'recall@', 'precision@', 'dcg',
 ]
 
+# ---- v3 new patterns -------------------------------------------------------
+
+# "Shipped/launched/deployed a ranking/search/recsys system to real users"
+# This is THE key JD requirement: "shipped at least one end-to-end system"
+SHIPPED_DOMAIN_PATS = [_c(p) for p in [
+    r'\b(shipped|launched|deployed|delivered|released|rolled out).{0,40}(ranking|search|recommendation|retrieval|recsys|rec system|discovery)\b',
+    r'\b(ranking|search|recommendation|retrieval|recsys|discovery).{0,40}(shipped|launched|deployed|delivered|in production|live|real users)\b',
+    r'\b(took.{0,15}(ranking|search|recsys|retrieval).{0,15}(production|live|users))\b',
+    r'\b(owned.{0,30}(ranking|search|retrieval|recsys).{0,30}(system|pipeline|platform))\b',
+]]
+
+# Pre-LLM experience SPECIFICALLY in ranking/retrieval/recsys (not just any ML)
+DOMAIN_SPECIFIC_ML_PATS = [_c(p) for p in [
+    r'\b(ranking|ranker|re.rank|learning.to.rank|LTR|NDCG|MRR)\b',
+    r'\b(retrieval|search engine|search system|information retrieval|elasticsearch|bm25)\b',
+    r'\b(recommendation|recommender|recsys|collaborative filtering|matrix factorization)\b',
+    r'\b(embedding.{0,15}(search|retrieval|similarity)|dense retrieval|semantic search)\b',
+    r'\b(candidate generation|item retrieval|document retrieval|query understanding)\b',
+]]
+
+# Specific tools — people who actually used them mention them by name
+TOOL_SPECIFICITY_PATS = [_c(p) for p in [
+    r'\b(FAISS|faiss|ScaNN|HNSW|annoy|nmslib)\b',
+    r'\b(Elasticsearch|OpenSearch|Solr|Lucene)\b',
+    r'\b(Pinecone|Qdrant|Weaviate|Milvus|ChromaDB|pgvector)\b',
+    r'\b(XGBoost|LightGBM|CatBoost).{0,30}(rank|retrieval|recommendation|search)\b',
+    r'\b(Spark|PySpark|Flink|Kafka).{0,30}(ML|feature|pipeline)\b',
+    r'\b(Airflow|MLflow|Kubeflow|Ray|Dask|Databricks)\b',
+    r'\b(sentence.transformer|HuggingFace|Transformers|BERT.{0,15}(fine|rank))\b',
+    r'\b(two.tower|dual.encoder|bi.encoder|cross.encoder).{0,20}(train|deploy|produc)\b',
+]]
+
+# Owning/building the eval framework (stronger than just mentioning NDCG)
+EVAL_OWNERSHIP_PATS = [_c(p) for p in [
+    r'\b(built|designed|created|developed|implemented|owned|established|set.up).{0,40}(evaluation|eval|NDCG|MRR|ranking.metric|offline.metric)\b',
+    r'\b(evaluation|eval).{0,30}(framework|pipeline|system|infrastructure|platform).{0,20}(built|created|designed|owned|from.scratch)\b',
+    r'\b(from.scratch.{0,30}(eval|NDCG|MRR)|NDCG.{0,30}from.scratch|defined.{0,20}(metrics|evaluation))\b',
+    r'\b(A.B.{0,5}test.{0,30}(framework|system|platform)|experimentation.{0,20}(platform|framework))\b',
+    r'\b(offline.to.online|offline.online.{0,20}(correlation|gap|bridg))\b',
+]]
+
+# Candidate/talent matching — directly relevant to Redrob's product
+CANDIDATE_MATCHING_PATS = [_c(p) for p in [
+    r'\b(candidate.{0,20}(ranking|retrieval|matching|scoring|search|discovery))\b',
+    r'\b(talent.{0,20}(matching|ranking|search|discovery|sourcing))\b',
+    r'\b(resume.{0,20}(ranking|matching|scoring|retrieval))\b',
+    r'\b(recruiter.{0,30}(search|matching|ranking|recommendation))\b',
+    r'\b(job.{0,20}(recommendation|matching|ranking|retrieval))\b',
+    r'\b(hiring.{0,20}(algorithm|ranking|matching|intelligence))\b',
+]]
+
 # Senior role indicators
 SENIOR_ROLE_PATS = [_c(p) for p in [
     r'\b(staff|principal|distinguished|fellow)\s*(machine learning|ML|AI|data|NLP|search|ranking|engineer|scientist|researcher)\b',
@@ -468,13 +519,49 @@ def extract_features(candidate):
     )
     is_senior = _any_match(all_title_text, SENIOR_ROLE_PATS)
 
+    # ---- v3: New high-signal features ------------------------------------------
+
+    # 1. Shipped a ranking/search/recsys system to production
+    shipped_domain = _any_match(career_prose, SHIPPED_DOMAIN_PATS)
+    shipped_domain_depth = _count_matches(career_prose, SHIPPED_DOMAIN_PATS)
+
+    # 2. Tool specificity — actually used the tools
+    tool_specificity_count = _count_matches(career_prose, TOOL_SPECIFICITY_PATS)
+
+    # 3. Eval framework ownership (built it, not just mentioned it)
+    eval_ownership = _any_match(career_prose, EVAL_OWNERSHIP_PATS)
+
+    # 4. Candidate/talent matching (directly relevant to Redrob)
+    has_candidate_matching = _any_match(career_prose, CANDIDATE_MATCHING_PATS)
+
+    # 5. Recent domain ratio — how much domain work is in RECENT roles
+    # Sort career by start_date (most recent first), look at last 2 roles
+    try:
+        sorted_career = sorted(career, key=lambda r: r.get('start_date', '2000-01-01'), reverse=True)
+        recent_2 = sorted_career[:2]
+        recent_prose = ' '.join(r.get('description', '') + ' ' + r.get('title', '') for r in recent_2)
+        recent_domain_count = sum([
+            _any_match(recent_prose, RANKING_PATS),
+            _any_match(recent_prose, RETRIEVAL_PATS),
+            _any_match(recent_prose, RECSYS_PATS),
+            _any_match(recent_prose, EMBEDDING_PATS),
+            _any_match(recent_prose, EVAL_PATS),
+        ])
+        # Normalize by domain_count so it's a ratio
+        recent_domain_ratio = recent_domain_count / max(domain_count, 1) if domain_count > 0 else 0.0
+    except Exception:
+        recent_domain_ratio = 0.5
+
     # ---- Pre-LLM ML experience ----------------------------------------------
     LLM_ERA = date(2022, 1, 1)
     pre_llm_ml_months = 0
+    pre_llm_domain_months = 0  # v3: domain-specific (ranking/retrieval/recsys)
     ml_total_months = 0
     for role in career:
         desc = role.get('description', '')
-        if not _any_match(desc, ML_PATS + NLP_IR_PATS + RANKING_PATS + RETRIEVAL_PATS):
+        is_ml_role = _any_match(desc, ML_PATS + NLP_IR_PATS + RANKING_PATS + RETRIEVAL_PATS)
+        is_domain_role = _any_match(desc, DOMAIN_SPECIFIC_ML_PATS)  # v3: more specific
+        if not is_ml_role:
             continue
         dur = role.get('duration_months', 0)
         ml_total_months += dur
@@ -485,13 +572,22 @@ def extract_features(candidate):
                 end = date.fromisoformat(end_str)
                 if end < LLM_ERA:
                     pre_llm_ml_months += dur
+                    if is_domain_role:
+                        pre_llm_domain_months += dur
                 elif date.fromisoformat(start_str) < LLM_ERA:
-                    pre_llm_ml_months += min(dur, (LLM_ERA - date.fromisoformat(start_str)).days // 30)
+                    months_pre = (LLM_ERA - date.fromisoformat(start_str)).days // 30
+                    add = min(dur, months_pre)
+                    pre_llm_ml_months += add
+                    if is_domain_role:
+                        pre_llm_domain_months += add
             else:
                 start = date.fromisoformat(start_str)
                 if start < LLM_ERA:
                     months_pre = (LLM_ERA - start).days // 30
-                    pre_llm_ml_months += min(dur, months_pre)
+                    add = min(dur, months_pre)
+                    pre_llm_ml_months += add
+                    if is_domain_role:
+                        pre_llm_domain_months += add
         except (ValueError, TypeError):
             pass
 
@@ -613,6 +709,15 @@ def extract_features(candidate):
 
         # --- NEW: Seniority ---
         'is_senior': is_senior,
+
+        # --- v3: High-signal features ---
+        'shipped_domain': shipped_domain,
+        'shipped_domain_depth': shipped_domain_depth,
+        'tool_specificity_count': tool_specificity_count,
+        'eval_ownership': eval_ownership,
+        'has_candidate_matching': has_candidate_matching,
+        'recent_domain_ratio': recent_domain_ratio,
+        'pre_llm_domain_months': pre_llm_domain_months,
 
         # --- Career quality ---
         'pre_llm_ml_months': pre_llm_ml_months,

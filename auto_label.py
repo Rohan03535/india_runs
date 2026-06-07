@@ -68,6 +68,7 @@ def compute_tier(features: dict, signals: dict, honeypot: bool) -> int:
     has_eval = features.get('has_eval_fw', False)
     has_prod = features.get('has_prod_deploy', False)
     pre_llm = features.get('pre_llm_ml_months', 0)
+    pre_llm_domain = features.get('pre_llm_domain_months', 0)  # v3
     prod_co_months = features.get('product_company_months', 0)
     yoe = features.get('yoe', 0)
     in_india = features.get('in_india', False)
@@ -82,6 +83,11 @@ def compute_tier(features: dict, signals: dict, honeypot: bool) -> int:
     is_senior = features.get('is_senior', False)
     llm_plus_ir = features.get('llm_plus_ir', False)
     has_research = features.get('has_research', False)
+    # v3 new signals
+    shipped_domain = features.get('shipped_domain', False)
+    tool_specificity = features.get('tool_specificity_count', 0)
+    eval_ownership = features.get('eval_ownership', False)
+    has_candidate_matching = features.get('has_candidate_matching', False)
 
     # Behavioral availability
     last_active_str = signals.get('last_active_date', '')
@@ -110,7 +116,7 @@ def compute_tier(features: dict, signals: dict, honeypot: bool) -> int:
         and has_prod               # production deployment
     )
     tier5_quality = (
-        pre_llm >= 12             # pre-LLM ML experience
+        (pre_llm >= 12 or pre_llm_domain >= 6)  # pre-LLM exp (domain-specific counts for less)
         and prod_co_months >= 24  # product company tenure
         and 3 <= yoe <= 14        # experience range (generous)
         and services_ratio < 0.15 # mostly product company career
@@ -120,8 +126,10 @@ def compute_tier(features: dict, signals: dict, honeypot: bool) -> int:
         and is_active             # recently active
         and not title_chaser
     )
+    # v3 bonus: shipped a domain system + eval ownership = strong tier-5
+    tier5_bonus = shipped_domain and (eval_ownership or eval_depth >= 3)
 
-    if tier5_domain and tier5_quality and tier5_context:
+    if (tier5_domain and tier5_quality and tier5_context) or (tier5_bonus and tier5_domain and prod_co_months >= 12 and is_active):
         return 5
 
     # ----------------------------------------------------------------
@@ -144,7 +152,7 @@ def compute_tier(features: dict, signals: dict, honeypot: bool) -> int:
     if n_passing >= 8:  # 8/11 = at most 3 gaps
         return 4
 
-    # Tier 4 bonus: strong domain depth even without all checks
+    # Tier 4 bonus: strong domain depth OR shipped + eval ownership
     strong_domain_depth = (
         (ranking_depth + eval_depth + retrieval_depth) >= 5
         and domain_hits >= 2
@@ -153,7 +161,14 @@ def compute_tier(features: dict, signals: dict, honeypot: bool) -> int:
         and not title_chaser
         and services_ratio < 0.5
     )
-    if strong_domain_depth and n_passing >= 6:
+    # v3: shipped a production system + good domain signals = tier-4 at minimum
+    shipped_bonus = (
+        shipped_domain
+        and domain_hits >= 2
+        and (eval_ownership or has_eval)
+        and prod_co_months >= 12
+    )
+    if (strong_domain_depth and n_passing >= 6) or (shipped_bonus and n_passing >= 5):
         return 4
 
     # ----------------------------------------------------------------

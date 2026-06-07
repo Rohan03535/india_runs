@@ -30,6 +30,8 @@ def main():
     parser.add_argument('--lr', type=float, default=0.04)
     parser.add_argument('--cv', action='store_true', help='Run cross-validation')
     parser.add_argument('--xgb-only', action='store_true', help='Skip LightGBM')
+    parser.add_argument('--all-labels', action='store_true',
+                        help='Train on ALL 100K auto-labels (not just balanced subset)')
     args = parser.parse_args()
 
     arts = Path(args.artifacts)
@@ -43,6 +45,15 @@ def main():
     with open(labels_path) as f:
         labels = {k: int(v) for k, v in json.load(f).items()}
     print(f"Loaded {len(labels):,} labeled candidates")
+
+    # --all-labels mode: if balanced labels requested but all_labels flag set,
+    # override with all 100K labels
+    if args.all_labels:
+        all_labels_path = Path('./eval/labels_auto.json')
+        if all_labels_path.exists():
+            with open(all_labels_path) as f:
+                labels = {k: int(v) for k, v in json.load(f).items()}
+            print(f"ALL-LABELS mode: using {len(labels):,} auto-labels (100K training set)")
 
     from collections import Counter
     dist = Counter(labels.values())
@@ -71,7 +82,7 @@ def main():
     # ---- Train LightGBM LambdaMART ----
     if not args.xgb_only:
         from src.ltr import train_lgb
-        lgb_model = train_lgb(
+        lgb_model = train_lgb(  # type: ignore
             X, labels, candidate_ids,
             save_path=str(arts / 'lgb_model.txt'),
             n_estimators=args.n_estimators,
@@ -80,6 +91,19 @@ def main():
         )
     else:
         lgb_model = None
+
+    # ---- Train Neural Ranker ----
+    if not args.xgb_only:
+        print("\nTraining neural ranker...")
+        try:
+            from src.neural_ranker import train_neural_ranker
+            train_neural_ranker(
+                X, labels, candidate_ids,
+                save_path=str(arts / 'neural_ranker.pkl'),
+                n_epochs=60,
+            )
+        except Exception as e:
+            print(f"  Neural ranker failed: {e}")
 
     # ---- Feature importance ----
     print("\nXGBoost Feature importance (gain-based):")

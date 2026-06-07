@@ -75,6 +75,15 @@ FEATURE_NAMES = [
 
     # --- TF-IDF semantic score (precomputed, fast fallback when no BGE) ---
     'tfidf_score',          # [35] normalized TF-IDF cosine similarity to JD
+
+    # --- v3: High-signal features (directly from JD requirements) ---
+    'shipped_domain',       # [36] shipped a ranking/search/recsys to production
+    'shipped_domain_depth', # [37] how many shipped-domain patterns matched (0-4)
+    'tool_specificity_count',# [38] # specific IR/ML tools mentioned (FAISS, ES, XGB...)
+    'eval_ownership',       # [39] built/designed/created the eval framework (ownership)
+    'has_candidate_matching',# [40] candidate/talent/resume ranking (Redrob-specific)
+    'recent_domain_ratio',  # [41] fraction of domain signals in most recent 2 roles
+    'pre_llm_domain_months',# [42] months in ranking/retrieval/recsys before 2022
 ]
 
 N_FEATURES = len(FEATURE_NAMES)
@@ -134,6 +143,14 @@ def features_to_vector(feats: dict, behavioral_mult: float = 0.0,
         float(min(feats.get('scale_depth', 0), 6)),
         float(feats.get('has_scale_mention', False)),  # has_prod_scale
         float(feats.get('tfidf_score', 0.5)),          # TF-IDF JD similarity
+        # v3 features
+        float(feats.get('shipped_domain', False)),
+        float(min(feats.get('shipped_domain_depth', 0), 4)),
+        float(min(feats.get('tool_specificity_count', 0), 8)),
+        float(feats.get('eval_ownership', False)),
+        float(feats.get('has_candidate_matching', False)),
+        float(feats.get('recent_domain_ratio', 0.5)),
+        float(min(feats.get('pre_llm_domain_months', 0), 60)),
     ], dtype=np.float32)
     return vec
 
@@ -195,6 +212,21 @@ def train_ltr(
     print(f"Training XGBoost LambdaMART on {len(y_train)} labeled samples")
     print(f"  Features: {N_FEATURES}, Label dist: {dict(zip(*np.unique(y_train, return_counts=True)))}")
 
+    # XGBoost 3.x: sample_weight must have one weight PER GROUP (not per sample)
+    # Solution: oversample high-tier candidates before training
+    TIER_REPEATS = {5: 10, 4: 5, 3: 2, 2: 1, 1: 1, 0: 1}
+    expanded_indices = []
+    expanded_y = []
+    for idx_in_train, tier in enumerate(y_train):
+        n_rep = TIER_REPEATS.get(int(tier), 1)
+        expanded_indices.extend([labeled_indices[idx_in_train]] * n_rep)
+        expanded_y.extend([int(tier)] * n_rep)
+
+    X_train_exp = X[expanded_indices]
+    y_train_exp = np.array(expanded_y, dtype=np.float32)
+    print(f"  XGBoost: oversampled {len(y_train)} -> {len(expanded_y)} samples "
+          f"(tier-5 x{TIER_REPEATS[5]}, tier-4 x{TIER_REPEATS[4]})")
+
     model = xgb.XGBRanker(
         objective='rank:ndcg',
         n_estimators=n_estimators,
@@ -212,10 +244,10 @@ def train_ltr(
     )
 
     model.fit(
-        X_train, y_train,
-        group=[len(y_train)],
-        eval_set=[(X_train, y_train)],
-        eval_group=[[len(y_train)]],
+        X_train_exp, y_train_exp,
+        group=[len(y_train_exp)],  # all in one group
+        eval_set=[(X_train_exp, y_train_exp)],
+        eval_group=[[len(y_train_exp)]],
         verbose=100,
     )
 
@@ -252,7 +284,9 @@ def train_lgb(
     X_train = X[labeled_indices]
     y_train_arr = np.array(y_train, dtype=np.float32)
 
-    print(f"Training LightGBM LambdaMART on {len(y_train)} samples")
+    TIER_WEIGHTS = {5: 15.0, 4: 6.0, 3: 2.5, 2: 1.0, 1: 1.0, 0: 0.4}
+    sample_weights_lgb = np.array([TIER_WEIGHTS.get(int(t), 1.0) for t in y_train_arr], dtype=np.float32)
+    print(f"Training LightGBM LambdaMART on {len(y_train)} samples (with tier weights)")
 
     model = lgb.LGBMRanker(
         n_estimators=n_estimators,
@@ -275,6 +309,7 @@ def train_lgb(
     model.fit(
         X_train, y_train_arr,
         group=[len(y_train)],
+        sample_weight=sample_weights_lgb,
     )
 
     model.booster_.save_model(save_path)
@@ -311,7 +346,8 @@ def load_lgb_model(path: str = './artifacts/lgb_model.txt'):
 
 
 def ensemble_predict(xgb_model, lgb_model, X: np.ndarray,
-                     xgb_weight: float = 0.55, lgb_weight: float = 0.45) -> np.ndarray:
+                     xgb_weight: float = 0.50, lgb_weight: float = 0.35,
+                     neural_model=None, neural_weight: float = 0.15) -> np.ndarray:
     """Ensemble XGBoost + LightGBM predictions."""
     def normalize(scores):
         mn, mx = scores.min(), scores.max()
@@ -331,6 +367,16 @@ def ensemble_predict(xgb_model, lgb_model, X: np.ndarray,
         lgb_raw = lgb_model.predict(X).astype(np.float32)
         scores += lgb_weight * normalize(lgb_raw)
         total_weight += lgb_weight
+
+    if neural_model is not None:
+        try:
+            from src.neural_ranker import predict_neural
+            neural_raw = predict_neural(neural_model, X)
+            if neural_raw is not None:
+                scores += neural_weight * normalize(neural_raw)
+                total_weight += neural_weight
+        except Exception:
+            pass
 
     if total_weight > 0:
         scores /= total_weight
