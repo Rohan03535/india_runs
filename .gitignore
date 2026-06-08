@@ -18,3 +18,8 @@ embed_err.txt
 recompute_log.txt
 recompute_err.txt
 embed_log.txt
+
+# Human-eval generated packets (contain raw candidate data from gitignored dataset)
+human_eval/profiles_to_label.md
+human_eval/label_sheet.csv
+human_eval/model_opinion.json
