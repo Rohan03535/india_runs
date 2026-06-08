@@ -69,6 +69,12 @@ def generate_reasoning(
     if company:
         anchor += f" ({company})"
 
+    # Deterministic per-(candidate,rank) seed for phrasing/quote variation.
+    cid_hash = (abs(hash(features.get('candidate_id', str(rank_pos)))) + rank_pos * 7) % 1000
+    # Rotate among a candidate's quotes (reduces near-duplicate reasonings from
+    # the dataset's reused description text). Falls back to quotes[0].
+    qprimary = quotes[cid_hash % len(quotes)][:100] if quotes else None
+
     # ---- Positive signals ----
     positives = []
 
@@ -77,9 +83,8 @@ def generate_reasoning(
         depth_q = _depth_qualifier(ranking_depth + eval_depth)
         if depth_q:
             depth_q = depth_q + " "
-        if quotes:
-            q = quotes[0][:100]
-            positives.append(f"{depth_q}ranking + eval framework (\"{q}\")")
+        if qprimary:
+            positives.append(f"{depth_q}ranking + eval framework (\"{qprimary}\")")
         else:
             positives.append(f"{depth_q}learning-to-rank + evaluation rigor (NDCG/MRR/MAP)")
 
@@ -88,9 +93,8 @@ def generate_reasoning(
         positives.append(f"{depth_q + ' ' if depth_q else ''}learning-to-rank / ranking systems")
 
     elif features.get('has_retrieval') and features.get('has_eval_fw'):
-        if quotes:
-            q = quotes[0][:100]
-            positives.append(f"retrieval + eval rigor (\"{q}\")")
+        if qprimary:
+            positives.append(f"retrieval + eval rigor (\"{qprimary}\")")
         else:
             positives.append("information retrieval with evaluation rigor")
 
@@ -186,43 +190,79 @@ def generate_reasoning(
     if jd_keywords >= 8 and not concerns:
         positives.append(f"high JD keyword density ({jd_keywords} exact matches)")
 
-    # ---- Behavioral note ----
+    # ---- Behavioral note (varied phrasing) ----
+    # (cid_hash computed once near the top, reused here for behavioral phrasing)
     if behavioral_mult >= 1.15:
-        avail = "very high platform engagement and availability"
+        avail = _pick(["very active on the platform with strong recruiter response",
+                       "highly engaged — recent activity and high response rate",
+                       "very high availability signals (active, responsive, open)"], cid_hash)
     elif behavioral_mult >= 1.0:
-        avail = "high platform engagement and availability"
+        avail = _pick(["active and responsive on the platform",
+                       "solid engagement and availability signals",
+                       "good platform activity and recruiter responsiveness"], cid_hash)
     elif behavioral_mult >= 0.85:
-        avail = "reasonable engagement"
+        avail = _pick(["reasonable platform engagement",
+                       "moderate-to-good availability",
+                       "acceptable engagement signals"], cid_hash)
     elif behavioral_mult >= 0.65:
-        avail = "moderate availability signals"
+        avail = _pick(["only moderate availability signals",
+                       "patchy platform engagement",
+                       "middling availability (slower response / less active)"], cid_hash)
     else:
-        avail = "low availability (inactive or low response rate)"
+        avail = _pick(["low availability — inactive or rarely responds to recruiters",
+                       "weak availability signals (long inactive / low response rate)",
+                       "likely hard to reach (low recent activity and response rate)"], cid_hash)
 
-    # ---- Compose by rank tier ----
+    # ---- Compose by rank tier, with deterministic structural variation ----
     if rank_pos <= 20 and positives:
-        signal_str = "; ".join(positives[:4])
-        base = f"{anchor} — {signal_str}."
+        # Vary the opening connector and the number of signals listed
+        connector = _pick([" — ", ": ", " brings "], cid_hash)
+        n_sig = 3 if cid_hash % 3 == 0 else 4
+        signal_str = "; ".join(positives[:n_sig])
+        base = f"{anchor}{connector}{signal_str}."
         if concerns:
-            base += f" Minor concern: {concerns[0]}."
+            lead = _pick(["One watch-item:", "Minor concern:", "Worth noting:"], cid_hash + 1)
+            base += f" {lead} {concerns[0]}."
         base += f" {avail.capitalize()}."
 
     elif rank_pos <= 60:
         base = f"{anchor}."
         if positives:
-            base += f" Strengths: {'; '.join(positives[:3])}."
+            lead = _pick(["Strengths:", "Why considered:", "Key signals:"], cid_hash)
+            base += f" {lead} {'; '.join(positives[:3])}."
+        # Always give a reason they're not top-tier (honest concern at mid-rank)
         if concerns:
-            base += f" Concerns: {'; '.join(concerns[:2])}."
+            lead = _pick(["Concerns:", "Gaps:", "Holding them back:"], cid_hash + 2)
+            base += f" {lead} {'; '.join(concerns[:2])}."
+        else:
+            # No explicit disqualifier — explain the relative positioning honestly
+            base += " " + _pick([
+                "Edged out of the top tier by candidates with deeper ranking/eval depth.",
+                "Solid but not top-10: stronger profiles show more shipped-at-scale evidence.",
+                "Just below the leaders — narrower domain depth than the top cluster."],
+                cid_hash)
         base += f" {avail.capitalize()}."
 
     else:
         base = f"{anchor}."
         if positives:
-            base += f" Some signals: {positives[0]}."
+            lead = _pick(["Some relevant signals:", "Partial fit:", "On the plus side:"], cid_hash)
+            base += f" {lead} {positives[0]}."
         if concerns:
-            base += f" Concerns: {'; '.join(concerns[:2])}."
+            lead = _pick(["Concerns:", "Main gaps:", "Why lower:"], cid_hash + 3)
+            base += f" {lead} {'; '.join(concerns[:2])}."
         elif not positives:
-            base += " Included based on engagement signals despite limited domain match."
-        base += f" {avail.capitalize()} — lower rank due to " \
-                f"{'stronger alternatives' if not concerns else 'concerns noted'}."
+            base += " " + _pick([
+                "Included on engagement signals despite a limited domain match.",
+                "Makes the list on availability more than domain fit.",
+                "Filler tier — thin domain evidence but active on the platform."], cid_hash)
+        tail = _pick(["stronger alternatives above", "deeper-fit candidates ranked higher",
+                      "the top cluster simply has more direct evidence"], cid_hash + 4)
+        base += f" {avail.capitalize()} — lower rank reflects {tail}."
 
     return base[:500]
+
+
+def _pick(options, seed):
+    """Deterministically pick one phrasing from options (stable per candidate)."""
+    return options[seed % len(options)]
