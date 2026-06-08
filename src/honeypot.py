@@ -4,12 +4,22 @@ Honeypot / impossible-profile detector.
 The spec states ~80 honeypot candidates with subtly impossible profiles.
 These must NOT appear in the top 100 (>10% honeypots in top 100 = disqualification).
 
-Strategy: high-precision detection with 8 carefully validated checks.
+Strategy: high-precision detection with carefully validated checks.
 False positives (penalizing real candidates) hurt NDCG more than
 false negatives (missing some planted honeypots).
+
+v2 (post-audit): added Check 9 — "claimed YOE exceeds calendar span." A manual
+audit (honeypot_audit.py) found ~25 honeypots claiming 11-17 yrs experience while
+their continuous career timeline only supports 1-8 yrs (the canonical honeypot:
+"8 years experience at a company founded 3 years ago"). FOUR of these were in the
+top-100, including the #1 pick. The original 8 checks compared durations to YOE
+but never compared YOE to the CALENDAR SPAN since the first job — this closes that gap.
 """
 
 from datetime import date
+
+# Fixed reference date for reproducibility (matches behavioral.py)
+REFERENCE_DATE = date(2026, 6, 8)
 
 
 def detect_honeypot(candidate) -> bool:
@@ -93,5 +103,26 @@ def detect_honeypot(candidate) -> bool:
                 return True
         except (ValueError, TypeError):
             pass
+
+    # ---- Check 9: Claimed YOE far exceeds calendar span since first job ------
+    # The canonical honeypot ("8 yrs experience at a company founded 3 yrs ago"):
+    # claiming far more years of experience than the time elapsed since the
+    # first job. Guard against truncated histories: only fire when <10 roles
+    # (schema max is 10, so <10 means the full career is shown). 3-year buffer
+    # absorbs gaps/rounding. Validated: catches 25 candidates claiming 11-17 yrs
+    # with 1-8 yr spans; flags zero legitimate seniors (whose span ≈ their YOE).
+    if claimed_yoe >= 3 and len(career) < 10:
+        role_starts = []
+        for role in career:
+            sd = role.get('start_date')
+            try:
+                role_starts.append(date.fromisoformat(sd))
+            except (ValueError, TypeError):
+                pass
+        if role_starts:
+            earliest = min(role_starts)
+            span_years = (REFERENCE_DATE - earliest).days / 365.25
+            if claimed_yoe > span_years + 3.0:
+                return True
 
     return False
