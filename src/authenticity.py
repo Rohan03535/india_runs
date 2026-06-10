@@ -145,6 +145,31 @@ def compute_authenticity(candidate, feats):
             flags.append(f"summary claims ~{claimed_yoe:.0f} yrs vs {yoe:.0f} on record "
                          f"(inconsistent experience claim)")
 
+    # 5) Career-trajectory coherence: does the progression make sense?
+    hist = candidate.get('career_history', [])
+
+    def _seniority(t):
+        t = (t or '').lower()
+        if any(w in t for w in ('principal', 'staff', 'director', ' vp', 'head of', 'chief')):
+            return 4
+        if any(w in t for w in ('lead', 'senior', 'sr ', 'sr.')):
+            return 3
+        if any(w in t for w in ('junior', 'jr ', 'associate', 'intern', 'trainee')):
+            return 1
+        return 2
+    cur_sen = _seniority(title)
+    # title inflation: Staff/Principal-level title with too little total experience
+    if cur_sen >= 4 and 0 < yoe < 4:
+        score -= 0.20
+        flags.append(f"'{prof.get('current_title','')}' is a Staff/Principal-level "
+                     f"title at only {yoe:.0f} yrs total experience (title inflation)")
+    # seniority regression: an earlier role was >=2 levels more senior than current
+    past_sen = [_seniority(r.get('title')) for r in hist if not r.get('is_current')]
+    if past_sen and (max(past_sen) - cur_sen) >= 2:
+        score -= 0.12
+        flags.append("career seniority regressed sharply from an earlier, more senior "
+                     "title (atypical trajectory)")
+
     score = max(0.0, min(1.0, score))
     # soft multiplier: full trust at score>=0.8, down to 0.35 at score 0.
     penalty = 0.35 + 0.65 * score
