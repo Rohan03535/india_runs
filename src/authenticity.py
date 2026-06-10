@@ -81,36 +81,54 @@ def compute_authenticity(candidate, feats):
         r'\b(search|ranking|retrieval|recommendation|recsys|embedding)\b', summary))
     nontech_title = any(t in title for t in NONTECH_TITLE_TOKENS)
 
-    # ---- EVIDENCE (what the work actually shows) ----
+    # ---- EVIDENCE (what the work actually shows + Redrob-VERIFIED signals) ----
     domain_count = feats.get('domain_count', 0)
     has_prod = feats.get('has_prod_deploy', False)
     depth = (feats.get('ranking_depth', 0) + feats.get('eval_depth', 0)
              + feats.get('retrieval_depth', 0) + feats.get('recsys_depth', 0))
-    evidence = domain_count + (2 if has_prod else 0) + min(depth, 4)
     # how many claimed advanced ML skills are actually mentioned in the work prose?
     corroborated = sum(1 for s in adv_ml_skills
                        if any(tok in prose for tok in s.split() if len(tok) > 3) or s in prose)
     corro_ratio = corroborated / n_claim if n_claim else 1.0
 
+    # Redrob's OWN verified signals — a third, independent view of the claims:
+    signals = candidate.get('redrob_signals', {}) or {}
+    assess = signals.get('skill_assessment_scores', {}) or {}
+    ml_assess = [float(v) for k, v in assess.items()
+                 if any(t in k.lower() for t in ML_SKILL_TOKENS)]
+    n_ml_assess = len(ml_assess)
+    mean_ml_assess = (sum(ml_assess) / n_ml_assess) if n_ml_assess else -1.0
+    github = float(signals.get('github_activity_score', -1))
+    verified_ml = (n_ml_assess >= 1 and mean_ml_assess >= 50) or github >= 40
+
+    evidence = (domain_count + (2 if has_prod else 0) + min(depth, 4)
+                + (3 if (n_ml_assess >= 1 and mean_ml_assess >= 50) else 0)
+                + (2 if github >= 50 else 0))
+
     # ---- inconsistencies ----
     flags = []
     score = 1.0
 
-    # 1) Skill stuffing: claims advanced ML skills, none/few backed by the work.
-    if n_claim >= 3 and domain_count == 0 and not has_prod:
+    # 1) Skill stuffing: claims advanced ML skills, backed by NEITHER the work prose
+    #    NOR Redrob's verified assessments/GitHub. Strongest fraud signature
+    #    (gold tier-0 fakes: ~2.4 advanced ML skills claimed, 0 ML assessments taken).
+    if n_claim >= 3 and domain_count == 0 and not has_prod and not verified_ml:
         score -= 0.55
-        flags.append(f"self-reports {n_claim} advanced ML skills but career prose "
-                     f"shows no ML/IR work (unsupported skill claims)")
-    elif n_claim >= 2 and corro_ratio < 0.25 and domain_count == 0:
+        verif = ("no verified ML assessments" if n_ml_assess == 0
+                 else f"low ML assessment ({mean_ml_assess:.0f}/100)")
+        gh = " and minimal GitHub activity" if 0 <= github < 10 else ""
+        flags.append(f"self-reports {n_claim} advanced ML skills but career prose shows "
+                     f"no ML/IR work, {verif}{gh} — unsupported skill claims")
+    elif n_claim >= 2 and corro_ratio < 0.25 and domain_count == 0 and not verified_ml:
         score -= 0.35
         flags.append(f"{n_claim} advanced ML skills claimed, only {corroborated} "
-                     f"corroborated by described work")
+                     f"corroborated by described work and none by verified assessments")
 
     # 2) Title-vs-evidence mismatch: ML title but the actual work isn't ML.
     if title_claims_ml and evidence == 0:
         score -= 0.30
-        flags.append(f"title '{prof.get('current_title','')}' implies ML, but the "
-                     f"role descriptions don't evidence ranking/retrieval/recsys work")
+        flags.append(f"title '{prof.get('current_title','')}' implies ML, but neither the "
+                     f"role descriptions nor verified assessments evidence ML/IR work")
 
     # 3) Non-tech career dressed up with AI keywords (the classic trap).
     if nontech_title and (n_claim >= 2 or summary_claims_domain):
@@ -136,6 +154,10 @@ def compute_authenticity(candidate, feats):
         'n_claimed_adv_ml_skills': n_claim,
         'corroboration_ratio': round(corro_ratio, 2),
         'evidence_strength': evidence,
+        'n_ml_assessments': n_ml_assess,
+        'mean_ml_assessment': round(mean_ml_assess, 1),
+        'github_activity': github,
+        'verified_ml': verified_ml,
         'flags': flags,
     }
 
