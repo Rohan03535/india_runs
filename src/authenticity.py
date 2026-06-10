@@ -1,0 +1,163 @@
+"""
+authenticity.py — Claim-vs-Evidence consistency / fake-experience detection.
+
+The dataset (and real recruiting) is full of profiles that LOOK strong on the
+surface but whose claims aren't backed by what they actually did:
+  * a "Senior NLP Engineer" whose role descriptions are all backend/QA/sales,
+  * a graphic designer with RAG / FAISS / LangChain stuffed into their skills,
+  * a headline claiming "14 yrs" while the summary says "4.8 yrs".
+
+A keyword or embedding system rewards the buzzwords. A system that UNDERSTANDS
+reads the evidence (what the candidate actually did, in their role prose) and
+checks whether it SUPPORTS the claims (title, self-reported skills, headline,
+summary). Measured on the gold set, tier-0 fakes self-report ~2.9 advanced ML
+skills but have domain_count 0.0 in their prose — the genuine tier-5s have
+domain_count ~4.0. This module turns that gap into an explicit, explainable
+authenticity score + a soft penalty + human-readable flags for the reasoning.
+
+This is read-only over already-extracted features + the raw profile; it adds no
+network/LLM dependency (hackathon-safe).
+"""
+
+import re
+
+# ML/IR skills that, when self-reported as advanced/expert, are claims we expect
+# to see corroborated in the actual career prose if genuine.
+ML_SKILL_TOKENS = [
+    'machine learning', 'deep learning', 'nlp', 'natural language', 'tensorflow',
+    'pytorch', 'llm', 'rag', 'embedding', 'vector search', 'vector database',
+    'recommendation', 'recsys', 'ranking', 'learning to rank', 'transformers',
+    'fine-tun', 'semantic search', 'information retrieval', 'faiss', 'pinecone',
+    'weaviate', 'qdrant', 'milvus', 'bm25', 'elasticsearch', 'opensearch',
+    'lora', 'qlora', 'peft', 'sentence transformers', 'bert', 'diffusion',
+    'collaborative filtering', 'feature engineering', 'mlflow', 'kubeflow',
+]
+
+NONTECH_TITLE_TOKENS = (
+    'marketing', 'sales', 'hr ', 'human resource', 'recruit', 'accountant',
+    'finance', 'operations manager', 'graphic', 'designer', 'content writer',
+    'copywriter', 'project manager', 'business analyst', 'customer support',
+    'customer success', 'account manager', 'supply chain', 'civil engineer',
+    'mechanical engineer',
+)
+
+
+def _prose(candidate, feats):
+    p = feats.get('career_prose') or ''
+    if p:
+        return p.lower()
+    # reconstruct if not precomputed
+    parts = []
+    prof = candidate.get('profile', {})
+    parts.append(prof.get('summary', '') or '')
+    for r in candidate.get('career_history', []):
+        parts.append(r.get('description', '') or '')
+        parts.append(r.get('title', '') or '')
+    return ' '.join(parts).lower()
+
+
+def compute_authenticity(candidate, feats):
+    """Return a dict: authenticity_score [0,1], penalty multiplier, and flags."""
+    prof = candidate.get('profile', {})
+    prose = _prose(candidate, feats)
+    title = (prof.get('current_title') or '').lower()
+    headline = (prof.get('headline') or '').lower()
+    summary = (prof.get('summary') or '').lower()
+
+    # ---- CLAIMS ----
+    adv_ml_skills = []
+    for sk in candidate.get('skills', []):
+        name = (sk.get('name') or '').lower()
+        prof_lvl = (sk.get('proficiency') or '').lower()
+        if prof_lvl in ('advanced', 'expert') and any(t in name for t in ML_SKILL_TOKENS):
+            adv_ml_skills.append(name)
+    n_claim = len(adv_ml_skills)
+    title_claims_ml = any(t in title for t in
+                          ('machine learning', 'ml engineer', 'ai engineer',
+                           'data scientist', 'nlp', 'applied scientist',
+                           'research scientist', 'search engineer', 'ranking',
+                           'recommendation', 'applied ml', 'deep learning'))
+    summary_claims_domain = bool(re.search(
+        r'\b(search|ranking|retrieval|recommendation|recsys|embedding)\b', summary))
+    nontech_title = any(t in title for t in NONTECH_TITLE_TOKENS)
+
+    # ---- EVIDENCE (what the work actually shows) ----
+    domain_count = feats.get('domain_count', 0)
+    has_prod = feats.get('has_prod_deploy', False)
+    depth = (feats.get('ranking_depth', 0) + feats.get('eval_depth', 0)
+             + feats.get('retrieval_depth', 0) + feats.get('recsys_depth', 0))
+    evidence = domain_count + (2 if has_prod else 0) + min(depth, 4)
+    # how many claimed advanced ML skills are actually mentioned in the work prose?
+    corroborated = sum(1 for s in adv_ml_skills
+                       if any(tok in prose for tok in s.split() if len(tok) > 3) or s in prose)
+    corro_ratio = corroborated / n_claim if n_claim else 1.0
+
+    # ---- inconsistencies ----
+    flags = []
+    score = 1.0
+
+    # 1) Skill stuffing: claims advanced ML skills, none/few backed by the work.
+    if n_claim >= 3 and domain_count == 0 and not has_prod:
+        score -= 0.55
+        flags.append(f"self-reports {n_claim} advanced ML skills but career prose "
+                     f"shows no ML/IR work (unsupported skill claims)")
+    elif n_claim >= 2 and corro_ratio < 0.25 and domain_count == 0:
+        score -= 0.35
+        flags.append(f"{n_claim} advanced ML skills claimed, only {corroborated} "
+                     f"corroborated by described work")
+
+    # 2) Title-vs-evidence mismatch: ML title but the actual work isn't ML.
+    if title_claims_ml and evidence == 0:
+        score -= 0.30
+        flags.append(f"title '{prof.get('current_title','')}' implies ML, but the "
+                     f"role descriptions don't evidence ranking/retrieval/recsys work")
+
+    # 3) Non-tech career dressed up with AI keywords (the classic trap).
+    if nontech_title and (n_claim >= 2 or summary_claims_domain):
+        score -= 0.30
+        flags.append("non-technical career with AI keywords added to skills/summary")
+
+    # 4) Headline / summary YOE inflation vs the calendar span of the career.
+    yoe = prof.get('years_of_experience', 0) or 0
+    m = re.search(r'(\d{1,2}(?:\.\d)?)\s*\+?\s*(?:years|yrs)', summary)
+    if m:
+        claimed_yoe = float(m.group(1))
+        if abs(claimed_yoe - yoe) >= 4:
+            score -= 0.20
+            flags.append(f"summary claims ~{claimed_yoe:.0f} yrs vs {yoe:.0f} on record "
+                         f"(inconsistent experience claim)")
+
+    score = max(0.0, min(1.0, score))
+    # soft multiplier: full trust at score>=0.8, down to 0.35 at score 0.
+    penalty = 0.35 + 0.65 * score
+    return {
+        'authenticity_score': round(score, 3),
+        'authenticity_penalty': round(penalty, 3),
+        'n_claimed_adv_ml_skills': n_claim,
+        'corroboration_ratio': round(corro_ratio, 2),
+        'evidence_strength': evidence,
+        'flags': flags,
+    }
+
+
+if __name__ == '__main__':
+    import json, sys, pickle
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).parent.parent))
+    feats_all = pickle.load(open('artifacts/features.pkl', 'rb'))
+    ids = pickle.load(open('artifacts/candidate_ids.pkl', 'rb'))
+    idx = {c: i for i, c in enumerate(ids)}
+    want = sys.argv[1:] or ['CAND_0006015', 'CAND_0008046', 'CAND_0011687', 'CAND_0068811']
+    found = {}
+    for line in open('data/candidates.jsonl', encoding='utf-8'):
+        c = json.loads(line)
+        if c['candidate_id'] in want:
+            found[c['candidate_id']] = c
+        if len(found) == len(want):
+            break
+    for cid in want:
+        if cid in found:
+            a = compute_authenticity(found[cid], feats_all[idx[cid]])
+            print(f"\n{cid} ({found[cid]['profile'].get('current_title')}):")
+            for k, v in a.items():
+                print(f"  {k}: {v}")

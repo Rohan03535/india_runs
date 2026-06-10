@@ -35,6 +35,7 @@ from src.company_quality import score_career_company_quality
 from src.trajectory import compute_trajectory_score
 from src.reasoning import generate_reasoning
 from src.jd_spec import parse_jd
+from src.authenticity import compute_authenticity
 
 ARTIFACTS = Path('./artifacts')
 _emb_model = _ltr_model = _lgb_model = None
@@ -103,7 +104,8 @@ def rank_candidates(jd_text: str, jsonl_text: str):
 
         all_feats, prose, cids = [], [], []
         ev = np.zeros(n); beh = np.zeros(n); hpf = np.zeros(n, bool)
-        co = np.zeros(n); tr = np.zeros(n); loc = np.ones(n)
+        co = np.zeros(n); tr = np.zeros(n); loc = np.ones(n); auth = np.ones(n)
+        auth_flags = [[] for _ in range(n)]
         for i, c in enumerate(candidates):
             f = extract_features(c)
             all_feats.append(f)
@@ -115,6 +117,8 @@ def rank_candidates(jd_text: str, jsonl_text: str):
             loc[i] = spec.location_mult(f.get('in_india', False),
                                         f.get('willing_to_relocate', False),
                                         f.get('in_target_city', False))
+            a = compute_authenticity(c, f)
+            auth[i] = a['authenticity_penalty']; auth_flags[i] = a['flags']
             prose.append(_cand_text(c)); cids.append(c['candidate_id'])
 
         # LTR ensemble
@@ -137,7 +141,7 @@ def rank_candidates(jd_text: str, jsonl_text: str):
             hyre_n = (cos - mn) / (mx - mn) if mx > mn else np.full(n, 0.5)
 
         base = (0.9 * ltr_n + 0.1 * hyre_n) if ltr_n is not None else (0.6 * ev + 0.4 * hyre_n)
-        combined = base * beh * loc
+        combined = base * beh * loc * auth
         combined[hpf] = 0.0
 
         order = sorted(range(n), key=lambda i: (-round(float(combined[i]), 4), cids[i]))
@@ -146,10 +150,14 @@ def rank_candidates(jd_text: str, jsonl_text: str):
             f = all_feats[idx]
             reason = generate_reasoning(f, float(ev[idx]), float(beh[idx]), rk,
                                         float(hyre_n[idx]), float(co[idx]), float(tr[idx]))
+            if auth_flags[idx]:
+                reason += f" ⚠ Authenticity: {auth_flags[idx][0]}."
             rows.append({'candidate_id': cids[idx], 'rank': rk,
                          'score': round(float(combined[idx]), 4), 'reasoning': reason})
             if rk <= 15:
-                flag = '🚩 honeypot' if hpf[idx] else ('🌍 location' if loc[idx] < 1 else '✓')
+                flag = ('🚩 honeypot' if hpf[idx] else
+                        '🕵 unsupported claims' if auth[idx] < 0.8 else
+                        '🌍 location' if loc[idx] < 1 else '✓')
                 cards.append(
                     f"**#{rk} · {cids[idx]} · {f.get('current_title','?')}** "
                     f"(score {combined[idx]:.3f}) {flag}  \n{reason}")

@@ -143,6 +143,10 @@ def main():
     for i, f in enumerate(all_features):
         if not f.get('in_india', False):
             loc_mults[i] = 0.80 if f.get('willing_to_relocate', False) else 0.50
+    # Authenticity gate (claim-vs-evidence fake-experience penalty), if precomputed
+    auth_mults = (np.load(ARTS / 'authenticity_mult.npy')
+                  if (ARTS / 'authenticity_mult.npy').exists()
+                  else np.ones(len(cand_ids), dtype=np.float32))
     honeypot_by_cid = {cand_ids[i]: bool(hp[i]) for i in range(len(cand_ids))}
 
     gold, corrected = build_gold(honeypot_by_cid)
@@ -160,8 +164,8 @@ def main():
         from src.ltr import load_ltr_model, load_lgb_model, ensemble_predict
         xgb = load_ltr_model(str(ARTS / 'ltr_model.json'))
         lgb = load_lgb_model(str(ARTS / 'lgb_model.txt'))
-        scores = ensemble_predict(xgb, lgb, X) * beh * loc_mults
-        label = "LTR ensemble x behavioral x location (production gates)"
+        scores = ensemble_predict(xgb, lgb, X) * beh * loc_mults * auth_mults
+        label = "LTR x behavioral x location x authenticity (full production gates)"
     scores = scores.copy()
     scores[hp] = -np.inf
     global_rank = {cand_ids[i]: r + 1 for r, i in enumerate(np.argsort(scores)[::-1])}

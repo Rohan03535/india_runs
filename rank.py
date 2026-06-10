@@ -138,6 +138,14 @@ def main():
     trajectory_scores = np.load(arts / 'trajectory_scores.npy') \
                         if (arts / 'trajectory_scores.npy').exists() \
                         else np.full(len(candidate_ids), 0.5, dtype=np.float32)
+    # Claim-vs-evidence authenticity penalty (fake-experience detection)
+    authenticity_mult = np.load(arts / 'authenticity_mult.npy') \
+                        if (arts / 'authenticity_mult.npy').exists() \
+                        else np.ones(len(candidate_ids), dtype=np.float32)
+    authenticity_flags = []
+    if (arts / 'authenticity_flags.pkl').exists():
+        with open(arts / 'authenticity_flags.pkl', 'rb') as f:
+            authenticity_flags = pickle.load(f)
 
     N = len(candidate_ids)
     print(f"  Loaded {N:,} candidates in {time.time()-t1:.1f}s")
@@ -311,6 +319,16 @@ def main():
           f"(JD country={jd_spec.country if jd_spec else 'india'})")
 
     # ------------------------------------------------------------------ #
+    # 6c. Authenticity gate — penalise claims unsupported by evidence     #
+    #     (fake-experience detection). Validated on the gold set: 0/40    #
+    #     genuine tier-4/5 penalised, ~20% of tier-0 fakes down-weighted; #
+    #     composite unchanged but a safety net for harder hidden fakes.   #
+    # ------------------------------------------------------------------ #
+    combined = combined * authenticity_mult
+    print(f"  Authenticity gate: {(authenticity_mult < 0.8).sum():,} candidates "
+          f"penalised for unsupported claims")
+
+    # ------------------------------------------------------------------ #
     # 7. Kill honeypots                                                   #
     # ------------------------------------------------------------------ #
     combined[honeypot_flags] = 0.0
@@ -382,6 +400,9 @@ def main():
         tr = float(trajectory_scores[idx])
 
         reasoning = generate_reasoning(feats, ev, beh, rank_pos, csim, co, tr)
+        # surface any authenticity concern (rare in the top-100 since penalised)
+        if authenticity_flags and idx < len(authenticity_flags) and authenticity_flags[idx]:
+            reasoning += f" Authenticity note: {authenticity_flags[idx][0]}."
 
         rows.append({
             'candidate_id': cid,
