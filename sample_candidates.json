@@ -1,0 +1,2477 @@
+[
+{
+"candidate_id": "CAND_0011687",
+"profile": {
+"anonymized_name": "Shreya Tiwari",
+"headline": "Senior NLP Engineer | Production ML at scale | 7.8+ yrs",
+"summary": "Senior AI engineer with 7.8 years of hands-on experience building production ML systems, with a focus on search, retrieval, and ranking. Most recently, I owned the offline-online evaluation harness — NDCG/MRR/recall calibrated to live A/B metrics, with an index footprint of ~600GB and incremental refresh every 15 min. My day-to-day work spans embedding model selection and fine-tuning, hybrid retrieval architecture, learning-to-rank, behavioral-signal integration, and the offline/online evaluation that ties it all together. I've shipped systems in both early-stage product companies and at larger scale, and I've spent enough time on both that I know which tradeoffs apply where. I believe most ranking problems are solved by careful feature engineering and rigorous eval, not by bigger models. Currently exploring my next move — looking for senior IC or tech-lead roles where I can own the intelligence layer end-to-end.",
+"location": "Indore, Madhya Pradesh",
+"country": "India",
+"years_of_experience": 7.8,
+"current_title": "Senior NLP Engineer",
+"current_company": "Niramai",
+"current_company_size": "51-200",
+"current_industry": "HealthTech AI"
+},
+"career_history": [
+{
+"company": "Niramai",
+"title": "Senior NLP Engineer",
+"start_date": "2022-02-17",
+"end_date": null,
+"duration_months": 52,
+"is_current": true,
+"industry": "HealthTech AI",
+"company_size": "51-200",
+"description": "Owned the end-to-end ranking pipeline at a recommendations-heavy consumer product: candidate sourcing → embedding generation (using a fine-tuned BGE-large) → Pinecone retrieval → learning-to-rank re-scoring (XGBoost) → behavioral-signal integration. The hardest part wasn't the ML — it was the evaluation: building offline metrics that actually predicted what the recommendation would do to live engagement. After three iterations we landed on a calibration approach using simulated A/B tests that has held up over the last 18 months."
+},
+{
+"company": "Krutrim",
+"title": "Senior Machine Learning Engineer",
+"start_date": "2018-11-05",
+"end_date": "2022-02-17",
+"duration_months": 40,
+"is_current": false,
+"industry": "AI/ML",
+"company_size": "201-500",
+"description": "Fine-tuned LLaMA-2-7B and Mistral-7B variants using LoRA and QLoRA for domain-specific candidate-JD matching. Built the data curation pipeline that generated 200K high-quality preference pairs from recruiter labels, plus the eval harness using both ranking metrics and human-quality scores. Deployed the model via BentoML on Kubernetes with sub-200ms p95 latency by quantizing to INT8 and batching at the request level. Cost per inference dropped from $0.04 with GPT-3.5-fallback to under $0.001."
+}
+],
+"education": [
+{
+"institution": "IIT Delhi",
+"degree": "Ph.D",
+"field_of_study": "Artificial Intelligence",
+"start_year": 2009,
+"end_year": 2014,
+"grade": "9.10 CGPA",
+"tier": "tier_1"
+}
+],
+"skills": [
+{
+"name": "TensorFlow",
+"proficiency": "expert",
+"endorsements": 9,
+"duration_months": 56
+},
+{
+"name": "OpenSearch",
+"proficiency": "expert",
+"endorsements": 31,
+"duration_months": 92
+},
+{
+"name": "FAISS",
+"proficiency": "advanced",
+"endorsements": 41,
+"duration_months": 42
+},
+{
+"name": "PEFT",
+"proficiency": "expert",
+"endorsements": 10,
+"duration_months": 75
+},
+{
+"name": "Feature Engineering",
+"proficiency": "intermediate",
+"endorsements": 12,
+"duration_months": 21
+},
+{
+"name": "Embeddings",
+"proficiency": "expert",
+"endorsements": 46,
+"duration_months": 56
+},
+{
+"name": "LangChain",
+"proficiency": "expert",
+"endorsements": 55,
+"duration_months": 63
+},
+{
+"name": "MLOps",
+"proficiency": "advanced",
+"endorsements": 24,
+"duration_months": 45
+},
+{
+"name": "Weaviate",
+"proficiency": "expert",
+"endorsements": 29,
+"duration_months": 60
+},
+{
+"name": "PyTorch",
+"proficiency": "advanced",
+"endorsements": 49,
+"duration_months": 39
+},
+{
+"name": "Image Classification",
+"proficiency": "advanced",
+"endorsements": 50,
+"duration_months": 53
+},
+{
+"name": "Semantic Search",
+"proficiency": "advanced",
+"endorsements": 56,
+"duration_months": 45
+},
+{
+"name": "LlamaIndex",
+"proficiency": "expert",
+"endorsements": 39,
+"duration_months": 67
+}
+],
+"certifications": [],
+"languages": [
+{
+"language": "English",
+"proficiency": "native"
+},
+{
+"language": "Hindi",
+"proficiency": "native"
+}
+],
+"redrob_signals": {
+"profile_completeness_score": 64.9,
+"signup_date": "2025-01-07",
+"last_active_date": "2026-05-10",
+"open_to_work_flag": true,
+"profile_views_received_30d": 309,
+"applications_submitted_30d": 16,
+"recruiter_response_rate": 0.89,
+"avg_response_time_hours": 7.5,
+"skill_assessment_scores": {
+"TensorFlow": 78.1
+},
+"connection_count": 403,
+"endorsements_received": 77,
+"notice_period_days": 15,
+"expected_salary_range_inr_lpa": {
+"min": 28.7,
+"max": 60.7
+},
+"preferred_work_mode": "hybrid",
+"willing_to_relocate": false,
+"github_activity_score": 76.3,
+"search_appearance_30d": 403,
+"saved_by_recruiters_30d": 27,
+"interview_completion_rate": 0.77,
+"offer_acceptance_rate": 0.6,
+"verified_email": true,
+"verified_phone": true,
+"linkedin_connected": true
+}
+},
+{
+"candidate_id": "CAND_0068811",
+"profile": {
+"anonymized_name": "Krishna Mittal",
+"headline": "Applied ML Engineer | Applied ML | Building intelligent products",
+"summary": "Machine learning engineer with 8.0 years of experience building ML-powered features in production. Strong background in NLP, recommendation systems, and applied AI; comfortable across the ML stack from feature engineering through deployment. Recently, I led the team that migrated our keyword-search-based product to embedding-based retrieval. I care a lot about evaluation rigor — too many teams ship models without offline benchmarks they trust. My academic background is in CS/ML but my main learning has come from shipping real systems and seeing what holds up under production load. Open to senior IC roles in applied ML or AI engineering, ideally at product companies where I'd own a meaningful piece of the ML stack.",
+"location": "Pune, Maharashtra",
+"country": "India",
+"years_of_experience": 8.0,
+"current_title": "Applied ML Engineer",
+"current_company": "Freshworks",
+"current_company_size": "5001-10000",
+"current_industry": "SaaS"
+},
+"career_history": [
+{
+"company": "Freshworks",
+"title": "Applied ML Engineer",
+"start_date": "2024-11-03",
+"end_date": null,
+"duration_months": 19,
+"is_current": true,
+"industry": "SaaS",
+"company_size": "5001-10000",
+"description": "Built a content recommendation system serving 10M+ users that combined collaborative filtering with content-based ranking. The system uses item-item similarity (via sentence-transformer embeddings) for cold starts and a gradient-boosted model trained on engagement signals for warm users. Most of my time went into the feature pipeline (~200 features) and the A/B testing infrastructure. The launch improved 7-day retention by 6% and time spent per session by 14%."
+},
+{
+"company": "Yellow.ai",
+"title": "AI Engineer",
+"start_date": "2022-09-01",
+"end_date": "2024-10-20",
+"duration_months": 26,
+"is_current": false,
+"industry": "AI/ML",
+"company_size": "201-500",
+"description": "Implemented a RAG-based customer support chatbot integrated with our existing ticketing system. Built the document ingestion pipeline (chunking, embedding via OpenAI embeddings, storing in Pinecone) and the answer-generation layer (initially GPT-4, then a fine-tuned smaller model for cost control). Designed the evaluation framework with both automatic metrics (BLEU, ROUGE) and human-in-the-loop quality scores. Deployment cut average ticket resolution time by 31% for the supported categories."
+},
+{
+"company": "Meesho",
+"title": "Recommendation Systems Engineer",
+"start_date": "2020-08-12",
+"end_date": "2022-09-01",
+"duration_months": 25,
+"is_current": false,
+"industry": "E-commerce",
+"company_size": "1001-5000",
+"description": "Owned the ranking layer for an e-commerce search product, evolving it from a hand-tuned scoring function to a learning-to-rank model over 9 months. Designed the relevance labeling pipeline (mix of click-through data and explicit human judgments), the feature pipeline, and the training/eval workflow. Most of the work was infrastructure and data quality — the modeling part was almost the easy bit. Final model improved revenue-per-search by 12%."
+},
+{
+"company": "Salesforce",
+"title": "Search Engineer",
+"start_date": "2018-05-25",
+"end_date": "2020-06-13",
+"duration_months": 25,
+"is_current": false,
+"industry": "Software",
+"company_size": "10001+",
+"description": "Built and operated production ML pipelines using MLflow for experiment tracking, Kubeflow for orchestration, and our internal feature store. My main project was a churn prediction model that's now used by the customer success team to prioritize outreach. Designed the model monitoring stack: data drift detection, prediction distribution checks, and alerting. Mentored a junior engineer through their first end-to-end ML project last year."
+}
+],
+"education": [
+{
+"institution": "Thapar University",
+"degree": "Ph.D",
+"field_of_study": "Artificial Intelligence",
+"start_year": 2013,
+"end_year": 2017,
+"grade": "9.44 CGPA",
+"tier": "tier_2"
+},
+{
+"institution": "SRM Chennai",
+"degree": "M.E.",
+"field_of_study": "Information Technology",
+"start_year": 2014,
+"end_year": 2017,
+"grade": "7.14 CGPA",
+"tier": "tier_3"
+}
+],
+"skills": [
+{
+"name": "Data Science",
+"proficiency": "intermediate",
+"endorsements": 9,
+"duration_months": 23
+},
+{
+"name": "Vector Search",
+"proficiency": "expert",
+"endorsements": 16,
+"duration_months": 79
+},
+{
+"name": "Speech Recognition",
+"proficiency": "advanced",
+"endorsements": 44,
+"duration_months": 32
+},
+{
+"name": "TTS",
+"proficiency": "advanced",
+"endorsements": 47,
+"duration_months": 33
+},
+{
+"name": "Kubeflow",
+"proficiency": "intermediate",
+"endorsements": 7,
+"duration_months": 18
+},
+{
+"name": "Qdrant",
+"proficiency": "expert",
+"endorsements": 41,
+"duration_months": 70
+},
+{
+"name": "scikit-learn",
+"proficiency": "expert",
+"endorsements": 20,
+"duration_months": 52
+},
+{
+"name": "TensorFlow",
+"proficiency": "expert",
+"endorsements": 19,
+"duration_months": 74
+},
+{
+"name": "Embeddings",
+"proficiency": "advanced",
+"endorsements": 33,
+"duration_months": 30
+},
+{
+"name": "pgvector",
+"proficiency": "expert",
+"endorsements": 14,
+"duration_months": 47
+},
+{
+"name": "Pinecone",
+"proficiency": "expert",
+"endorsements": 49,
+"duration_months": 86
+},
+{
+"name": "Time Series",
+"proficiency": "advanced",
+"endorsements": 5,
+"duration_months": 51
+},
+{
+"name": "PEFT",
+"proficiency": "advanced",
+"endorsements": 2,
+"duration_months": 38
+},
+{
+"name": "gRPC",
+"proficiency": "beginner",
+"endorsements": 3,
+"duration_months": 3
+},
+{
+"name": "Haystack",
+"proficiency": "expert",
+"endorsements": 48,
+"duration_months": 53
+},
+{
+"name": "OpenSearch",
+"proficiency": "expert",
+"endorsements": 42,
+"duration_months": 70
+},
+{
+"name": "Weaviate",
+"proficiency": "advanced",
+"endorsements": 54,
+"duration_months": 60
+},
+{
+"name": "Agile",
+"proficiency": "beginner",
+"endorsements": 12,
+"duration_months": 16
+},
+{
+"name": "React",
+"proficiency": "intermediate",
+"endorsements": 9,
+"duration_months": 22
+}
+],
+"certifications": [],
+"languages": [
+{
+"language": "English",
+"proficiency": "native"
+},
+{
+"language": "Hindi",
+"proficiency": "conversational"
+}
+],
+"redrob_signals": {
+"profile_completeness_score": 71.4,
+"signup_date": "2025-02-26",
+"last_active_date": "2026-05-21",
+"open_to_work_flag": true,
+"profile_views_received_30d": 35,
+"applications_submitted_30d": 6,
+"recruiter_response_rate": 0.42,
+"avg_response_time_hours": 26.6,
+"skill_assessment_scores": {
+"Vector Search": 52.6
+},
+"connection_count": 997,
+"endorsements_received": 77,
+"notice_period_days": 30,
+"expected_salary_range_inr_lpa": {
+"min": 27.4,
+"max": 41.5
+},
+"preferred_work_mode": "onsite",
+"willing_to_relocate": true,
+"github_activity_score": 23.1,
+"search_appearance_30d": 478,
+"saved_by_recruiters_30d": 4,
+"interview_completion_rate": 0.77,
+"offer_acceptance_rate": 0.73,
+"verified_email": true,
+"verified_phone": false,
+"linkedin_connected": true
+}
+},
+{
+"candidate_id": "CAND_0071974",
+"profile": {
+"anonymized_name": "Sai Verma",
+"headline": "Senior AI Engineer | Production ML at scale | 7.8+ yrs",
+"summary": "Senior AI engineer with 7.8 years of hands-on experience building production ML systems, with a focus on search, retrieval, and ranking. Most recently, I led the migration from keyword-based ranking to a learning-to-rank model with embedded behavioral signals, handling peak QPS of 8K with sub-200ms p95. My day-to-day work spans embedding model selection and fine-tuning, hybrid retrieval architecture, learning-to-rank, behavioral-signal integration, and the offline/online evaluation that ties it all together. I've shipped systems in both early-stage product companies and at larger scale, and I've spent enough time on both that I know which tradeoffs apply where. I believe most ranking problems are solved by careful feature engineering and rigorous eval, not by bigger models. Currently exploring my next move — looking for senior IC or tech-lead roles where I can own the intelligence layer end-to-end.",
+"location": "Vizag, Andhra Pradesh",
+"country": "India",
+"years_of_experience": 7.8,
+"current_title": "Senior AI Engineer",
+"current_company": "Netflix",
+"current_company_size": "10001+",
+"current_industry": "Media"
+},
+"career_history": [
+{
+"company": "Netflix",
+"title": "Senior AI Engineer",
+"start_date": "2022-04-18",
+"end_date": null,
+"duration_months": 50,
+"is_current": true,
+"industry": "Media",
+"company_size": "10001+",
+"description": "Owned the end-to-end ranking pipeline at a recommendations-heavy consumer product: candidate sourcing → embedding generation (using a fine-tuned BGE-large) → Pinecone retrieval → learning-to-rank re-scoring (XGBoost) → behavioral-signal integration. The hardest part wasn't the ML — it was the evaluation: building offline metrics that actually predicted what the recommendation would do to live engagement. After three iterations we landed on a calibration approach using simulated A/B tests that has held up over the last 18 months."
+},
+{
+"company": "Meta",
+"title": "Staff Machine Learning Engineer",
+"start_date": "2019-12-16",
+"end_date": "2022-04-04",
+"duration_months": 28,
+"is_current": false,
+"industry": "Internet",
+"company_size": "10001+",
+"description": "Fine-tuned LLaMA-2-7B and Mistral-7B variants using LoRA and QLoRA for domain-specific candidate-JD matching. Built the data curation pipeline that generated 200K high-quality preference pairs from recruiter labels, plus the eval harness using both ranking metrics and human-quality scores. Deployed the model via BentoML on Kubernetes with sub-200ms p95 latency by quantizing to INT8 and batching at the request level. Cost per inference dropped from $0.04 with GPT-3.5-fallback to under $0.001."
+},
+{
+"company": "Mad Street Den",
+"title": "Staff Machine Learning Engineer",
+"start_date": "2018-10-15",
+"end_date": "2019-12-09",
+"duration_months": 14,
+"is_current": false,
+"industry": "AI/ML",
+"company_size": "201-500",
+"description": "Built and shipped a production recommendation system at a marketplace product, going from offline experimentation to live A/B test in 5 months. The system combined collaborative filtering (matrix factorization), content-based features (TF-IDF + sentence-transformer embeddings), and a behavioral re-ranking layer. The most interesting technical challenge was the cold-start problem for new users; I designed an exploration-exploitation policy using Thompson sampling that improved new-user retention by 11% in the first month."
+}
+],
+"education": [
+{
+"institution": "NIT Warangal",
+"degree": "M.Sc",
+"field_of_study": "Artificial Intelligence",
+"start_year": 2007,
+"end_year": 2011,
+"grade": "7.11 CGPA",
+"tier": "tier_1"
+}
+],
+"skills": [
+{
+"name": "LoRA",
+"proficiency": "advanced",
+"endorsements": 42,
+"duration_months": 41
+},
+{
+"name": "Learning to Rank",
+"proficiency": "advanced",
+"endorsements": 5,
+"duration_months": 45
+},
+{
+"name": "Weaviate",
+"proficiency": "expert",
+"endorsements": 5,
+"duration_months": 61
+},
+{
+"name": "PEFT",
+"proficiency": "advanced",
+"endorsements": 55,
+"duration_months": 43
+},
+{
+"name": "BM25",
+"proficiency": "expert",
+"endorsements": 40,
+"duration_months": 58
+},
+{
+"name": "Pinecone",
+"proficiency": "expert",
+"endorsements": 5,
+"duration_months": 51
+},
+{
+"name": "Machine Learning",
+"proficiency": "advanced",
+"endorsements": 45,
+"duration_months": 20
+},
+{
+"name": "Information Retrieval",
+"proficiency": "advanced",
+"endorsements": 33,
+"duration_months": 29
+},
+{
+"name": "Qdrant",
+"proficiency": "expert",
+"endorsements": 53,
+"duration_months": 68
+},
+{
+"name": "Embeddings",
+"proficiency": "expert",
+"endorsements": 50,
+"duration_months": 46
+},
+{
+"name": "CNN",
+"proficiency": "advanced",
+"endorsements": 22,
+"duration_months": 45
+},
+{
+"name": "RAG",
+"proficiency": "advanced",
+"endorsements": 2,
+"duration_months": 35
+},
+{
+"name": "MLOps",
+"proficiency": "advanced",
+"endorsements": 45,
+"duration_months": 47
+},
+{
+"name": "Forecasting",
+"proficiency": "advanced",
+"endorsements": 37,
+"duration_months": 48
+},
+{
+"name": "Sentence Transformers",
+"proficiency": "expert",
+"endorsements": 26,
+"duration_months": 48
+},
+{
+"name": "Content Writing",
+"proficiency": "intermediate",
+"endorsements": 5,
+"duration_months": 33
+},
+{
+"name": "Speech Recognition",
+"proficiency": "advanced",
+"endorsements": 56,
+"duration_months": 18
+},
+{
+"name": "Elasticsearch",
+"proficiency": "expert",
+"endorsements": 44,
+"duration_months": 96
+},
+{
+"name": "Object Detection",
+"proficiency": "intermediate",
+"endorsements": 0,
+"duration_months": 21
+}
+],
+"certifications": [
+{
+"name": "Google Cloud Professional ML Engineer",
+"issuer": "Google Cloud",
+"year": 2024
+},
+{
+"name": "NLP Specialization",
+"issuer": "Coursera/DeepLearning.AI",
+"year": 2021
+}
+],
+"languages": [
+{
+"language": "English",
+"proficiency": "native"
+},
+{
+"language": "Hindi",
+"proficiency": "conversational"
+}
+],
+"redrob_signals": {
+"profile_completeness_score": 87.1,
+"signup_date": "2025-05-07",
+"last_active_date": "2026-04-16",
+"open_to_work_flag": true,
+"profile_views_received_30d": 335,
+"applications_submitted_30d": 14,
+"recruiter_response_rate": 0.76,
+"avg_response_time_hours": 38.2,
+"skill_assessment_scores": {
+"LoRA": 86.7,
+"Learning to Rank": 77.2,
+"Weaviate": 69.2,
+"PEFT": 85.6
+},
+"connection_count": 1898,
+"endorsements_received": 167,
+"notice_period_days": 45,
+"expected_salary_range_inr_lpa": {
+"min": 46.7,
+"max": 58.1
+},
+"preferred_work_mode": "onsite",
+"willing_to_relocate": false,
+"github_activity_score": 82.8,
+"search_appearance_30d": 132,
+"saved_by_recruiters_30d": 50,
+"interview_completion_rate": 0.85,
+"offer_acceptance_rate": -1,
+"verified_email": true,
+"verified_phone": true,
+"linkedin_connected": true
+}
+},
+{
+"candidate_id": "CAND_0044222",
+"profile": {
+"anonymized_name": "Dev Shah",
+"headline": "AI Engineer | ML, NLP, Recommendation Systems",
+"summary": "Machine learning engineer with 7.7 years of experience building ML-powered features in production. Strong background in NLP, recommendation systems, and applied AI; comfortable across the ML stack from feature engineering through deployment. Recently, I led the team that migrated our keyword-search-based product to embedding-based retrieval. I care a lot about evaluation rigor — too many teams ship models without offline benchmarks they trust. My academic background is in CS/ML but my main learning has come from shipping real systems and seeing what holds up under production load. Open to senior IC roles in applied ML or AI engineering, ideally at product companies where I'd own a meaningful piece of the ML stack.",
+"location": "Vizag, Andhra Pradesh",
+"country": "India",
+"years_of_experience": 7.7,
+"current_title": "AI Engineer",
+"current_company": "PolicyBazaar",
+"current_company_size": "5001-10000",
+"current_industry": "Insurance Tech"
+},
+"career_history": [
+{
+"company": "PolicyBazaar",
+"title": "AI Engineer",
+"start_date": "2022-05-18",
+"end_date": null,
+"duration_months": 49,
+"is_current": true,
+"industry": "Insurance Tech",
+"company_size": "5001-10000",
+"description": "Developed a semantic search feature for an internal knowledge base of ~500K documents. Used sentence-transformers (all-MiniLM-L6-v2 initially, later upgraded to bge-base) with FAISS for fast nearest-neighbor retrieval. Designed the query expansion module that handles vocabulary mismatch between user queries and document terms. Reported search-relevance improvement of 35% over the prior Elasticsearch BM25 setup, validated through human relevance judgments."
+},
+{
+"company": "InMobi",
+"title": "AI Engineer",
+"start_date": "2018-11-05",
+"end_date": "2022-05-18",
+"duration_months": 43,
+"is_current": false,
+"industry": "AdTech",
+"company_size": "1001-5000",
+"description": "Trained and shipped multiple ranking models for our product's discovery feed using XGBoost and LightGBM. Designed features across three families: content metadata, user behavior signals, and item engagement history. Owned the offline-online correlation analysis that determined which offline metrics actually predicted A/B test outcomes. Worked closely with PMs to define the optimization target (click-through vs. dwell time vs. downstream conversion) — that work was as important as the modeling itself."
+}
+],
+"education": [
+{
+"institution": "IISc Bangalore",
+"degree": "M.Sc",
+"field_of_study": "Machine Learning",
+"start_year": 2017,
+"end_year": 2021,
+"grade": "7.28 CGPA",
+"tier": "tier_1"
+}
+],
+"skills": [
+{
+"name": "Vector Search",
+"proficiency": "advanced",
+"endorsements": 16,
+"duration_months": 34
+},
+{
+"name": "LlamaIndex",
+"proficiency": "expert",
+"endorsements": 15,
+"duration_months": 82
+},
+{
+"name": "OpenSearch",
+"proficiency": "expert",
+"endorsements": 34,
+"duration_months": 75
+},
+{
+"name": "Java",
+"proficiency": "intermediate",
+"endorsements": 9,
+"duration_months": 14
+},
+{
+"name": "Qdrant",
+"proficiency": "advanced",
+"endorsements": 31,
+"duration_months": 26
+},
+{
+"name": "Feature Engineering",
+"proficiency": "advanced",
+"endorsements": 52,
+"duration_months": 60
+},
+{
+"name": "Time Series",
+"proficiency": "intermediate",
+"endorsements": 6,
+"duration_months": 33
+},
+{
+"name": "Weaviate",
+"proficiency": "advanced",
+"endorsements": 22,
+"duration_months": 18
+},
+{
+"name": "Content Writing",
+"proficiency": "intermediate",
+"endorsements": 4,
+"duration_months": 12
+},
+{
+"name": "NLP",
+"proficiency": "advanced",
+"endorsements": 36,
+"duration_months": 27
+},
+{
+"name": "BM25",
+"proficiency": "advanced",
+"endorsements": 18,
+"duration_months": 24
+},
+{
+"name": "Deep Learning",
+"proficiency": "expert",
+"endorsements": 39,
+"duration_months": 42
+},
+{
+"name": "LangChain",
+"proficiency": "expert",
+"endorsements": 7,
+"duration_months": 90
+},
+{
+"name": "Hugging Face Transformers",
+"proficiency": "expert",
+"endorsements": 18,
+"duration_months": 68
+},
+{
+"name": "Fine-tuning LLMs",
+"proficiency": "advanced",
+"endorsements": 45,
+"duration_months": 43
+},
+{
+"name": "ASR",
+"proficiency": "intermediate",
+"endorsements": 8,
+"duration_months": 17
+},
+{
+"name": "Diffusion Models",
+"proficiency": "intermediate",
+"endorsements": 0,
+"duration_months": 31
+},
+{
+"name": "QLoRA",
+"proficiency": "advanced",
+"endorsements": 8,
+"duration_months": 60
+},
+{
+"name": "Hadoop",
+"proficiency": "intermediate",
+"endorsements": 5,
+"duration_months": 30
+}
+],
+"certifications": [
+{
+"name": "Deep Learning Specialization",
+"issuer": "Coursera/DeepLearning.AI",
+"year": 2023
+}
+],
+"languages": [
+{
+"language": "English",
+"proficiency": "native"
+},
+{
+"language": "Hindi",
+"proficiency": "conversational"
+}
+],
+"redrob_signals": {
+"profile_completeness_score": 71.3,
+"signup_date": "2025-02-01",
+"last_active_date": "2026-05-15",
+"open_to_work_flag": true,
+"profile_views_received_30d": 118,
+"applications_submitted_30d": 15,
+"recruiter_response_rate": 0.6,
+"avg_response_time_hours": 47.0,
+"skill_assessment_scores": {
+"Vector Search": 52.4,
+"LlamaIndex": 84.6
+},
+"connection_count": 550,
+"endorsements_received": 92,
+"notice_period_days": 60,
+"expected_salary_range_inr_lpa": {
+"min": 42.9,
+"max": 60.1
+},
+"preferred_work_mode": "hybrid",
+"willing_to_relocate": false,
+"github_activity_score": 28.9,
+"search_appearance_30d": 666,
+"saved_by_recruiters_30d": 54,
+"interview_completion_rate": 0.89,
+"offer_acceptance_rate": 0.3,
+"verified_email": true,
+"verified_phone": true,
+"linkedin_connected": true
+}
+},
+{
+"candidate_id": "CAND_0010257",
+"profile": {
+"anonymized_name": "Ira Shetty",
+"headline": "Senior Data Scientist | Applied ML | Building intelligent products",
+"summary": "Machine learning engineer with 6.5 years of experience building ML-powered features in production. Strong background in NLP, recommendation systems, and applied AI; comfortable across the ML stack from feature engineering through deployment. Recently, I led the team that migrated our keyword-search-based product to embedding-based retrieval. I care a lot about evaluation rigor — too many teams ship models without offline benchmarks they trust. My academic background is in CS/ML but my main learning has come from shipping real systems and seeing what holds up under production load. Open to senior IC roles in applied ML or AI engineering, ideally at product companies where I'd own a meaningful piece of the ML stack.",
+"location": "Noida, Uttar Pradesh",
+"country": "India",
+"years_of_experience": 6.5,
+"current_title": "Senior Data Scientist",
+"current_company": "Google",
+"current_company_size": "10001+",
+"current_industry": "Internet"
+},
+"career_history": [
+{
+"company": "Google",
+"title": "Senior Data Scientist",
+"start_date": "2023-05-13",
+"end_date": null,
+"duration_months": 37,
+"is_current": true,
+"industry": "Internet",
+"company_size": "10001+",
+"description": "Built and operated production ML pipelines using MLflow for experiment tracking, Kubeflow for orchestration, and our internal feature store. My main project was a churn prediction model that's now used by the customer success team to prioritize outreach. Designed the model monitoring stack: data drift detection, prediction distribution checks, and alerting. Mentored a junior engineer through their first end-to-end ML project last year."
+},
+{
+"company": "PharmEasy",
+"title": "Search Engineer",
+"start_date": "2022-03-05",
+"end_date": "2023-04-29",
+"duration_months": 14,
+"is_current": false,
+"industry": "HealthTech",
+"company_size": "5001-10000",
+"description": "Trained and shipped multiple ranking models for our product's discovery feed using XGBoost and LightGBM. Designed features across three families: content metadata, user behavior signals, and item engagement history. Owned the offline-online correlation analysis that determined which offline metrics actually predicted A/B test outcomes. Worked closely with PMs to define the optimization target (click-through vs. dwell time vs. downstream conversion) — that work was as important as the modeling itself."
+},
+{
+"company": "Google",
+"title": "Senior Data Scientist",
+"start_date": "2020-01-15",
+"end_date": "2022-03-05",
+"duration_months": 26,
+"is_current": false,
+"industry": "Internet",
+"company_size": "10001+",
+"description": "Built a content recommendation system serving 10M+ users that combined collaborative filtering with content-based ranking. The system uses item-item similarity (via sentence-transformer embeddings) for cold starts and a gradient-boosted model trained on engagement signals for warm users. Most of my time went into the feature pipeline (~200 features) and the A/B testing infrastructure. The launch improved 7-day retention by 6% and time spent per session by 14%."
+}
+],
+"education": [
+{
+"institution": "COEP Pune",
+"degree": "Ph.D",
+"field_of_study": "Computer Science",
+"start_year": 2010,
+"end_year": 2015,
+"grade": "7.98 CGPA",
+"tier": "tier_2"
+}
+],
+"skills": [
+{
+"name": "Milvus",
+"proficiency": "expert",
+"endorsements": 51,
+"duration_months": 72
+},
+{
+"name": "TensorFlow",
+"proficiency": "expert",
+"endorsements": 52,
+"duration_months": 53
+},
+{
+"name": "MLflow",
+"proficiency": "advanced",
+"endorsements": 54,
+"duration_months": 50
+},
+{
+"name": "Python",
+"proficiency": "expert",
+"endorsements": 27,
+"duration_months": 86
+},
+{
+"name": "Forecasting",
+"proficiency": "intermediate",
+"endorsements": 12,
+"duration_months": 25
+},
+{
+"name": "OpenSearch",
+"proficiency": "advanced",
+"endorsements": 51,
+"duration_months": 26
+},
+{
+"name": "Qdrant",
+"proficiency": "expert",
+"endorsements": 4,
+"duration_months": 52
+},
+{
+"name": "JavaScript",
+"proficiency": "beginner",
+"endorsements": 11,
+"duration_months": 8
+},
+{
+"name": "ASR",
+"proficiency": "intermediate",
+"endorsements": 7,
+"duration_months": 33
+},
+{
+"name": "Machine Learning",
+"proficiency": "advanced",
+"endorsements": 47,
+"duration_months": 53
+},
+{
+"name": "Feature Engineering",
+"proficiency": "intermediate",
+"endorsements": 13,
+"duration_months": 27
+},
+{
+"name": "Image Classification",
+"proficiency": "intermediate",
+"endorsements": 7,
+"duration_months": 35
+},
+{
+"name": "Recommendation Systems",
+"proficiency": "expert",
+"endorsements": 57,
+"duration_months": 67
+},
+{
+"name": "pgvector",
+"proficiency": "advanced",
+"endorsements": 34,
+"duration_months": 40
+},
+{
+"name": "Rust",
+"proficiency": "intermediate",
+"endorsements": 1,
+"duration_months": 35
+}
+],
+"certifications": [
+{
+"name": "Google Cloud Professional ML Engineer",
+"issuer": "Google Cloud",
+"year": 2023
+}
+],
+"languages": [
+{
+"language": "English",
+"proficiency": "professional"
+},
+{
+"language": "Hindi",
+"proficiency": "conversational"
+}
+],
+"redrob_signals": {
+"profile_completeness_score": 85.1,
+"signup_date": "2026-04-21",
+"last_active_date": "2026-05-13",
+"open_to_work_flag": true,
+"profile_views_received_30d": 269,
+"applications_submitted_30d": 16,
+"recruiter_response_rate": 0.72,
+"avg_response_time_hours": 46.2,
+"skill_assessment_scores": {
+"Milvus": 82.2,
+"TensorFlow": 60.8,
+"MLflow": 63.4,
+"Python": 51.8,
+"OpenSearch": 90.5
+},
+"connection_count": 737,
+"endorsements_received": 145,
+"notice_period_days": 120,
+"expected_salary_range_inr_lpa": {
+"min": 39.9,
+"max": 46.9
+},
+"preferred_work_mode": "flexible",
+"willing_to_relocate": true,
+"github_activity_score": 45.5,
+"search_appearance_30d": 890,
+"saved_by_recruiters_30d": 35,
+"interview_completion_rate": 0.92,
+"offer_acceptance_rate": 0.74,
+"verified_email": true,
+"verified_phone": true,
+"linkedin_connected": false
+}
+},
+{
+"candidate_id": "CAND_0064326",
+"profile": {
+"anonymized_name": "Nisha Pillai",
+"headline": "Search Engineer | Search, Ranking & Retrieval",
+"summary": "Machine learning engineer with 7.6 years of experience building ML-powered features in production. Strong background in NLP, recommendation systems, and applied AI; comfortable across the ML stack from feature engineering through deployment. Recently, I shipped our first RAG-based feature this year and now own the eval framework for it. I've spent enough time debugging production ranking issues to know which signals matter and which are noise. My academic background is in CS/ML but my main learning has come from shipping real systems and seeing what holds up under production load. Open to senior IC roles in applied ML or AI engineering, ideally at product companies where I'd own a meaningful piece of the ML stack.",
+"location": "Gurgaon, Haryana",
+"country": "India",
+"years_of_experience": 7.6,
+"current_title": "Search Engineer",
+"current_company": "Sarvam AI",
+"current_company_size": "51-200",
+"current_industry": "AI/ML"
+},
+"career_history": [
+{
+"company": "Sarvam AI",
+"title": "Search Engineer",
+"start_date": "2023-11-09",
+"end_date": null,
+"duration_months": 31,
+"is_current": true,
+"industry": "AI/ML",
+"company_size": "51-200",
+"description": "Owned the ranking layer for an e-commerce search product, evolving it from a hand-tuned scoring function to a learning-to-rank model over 9 months. Designed the relevance labeling pipeline (mix of click-through data and explicit human judgments), the feature pipeline, and the training/eval workflow. Most of the work was infrastructure and data quality — the modeling part was almost the easy bit. Final model improved revenue-per-search by 12%."
+},
+{
+"company": "Aganitha",
+"title": "Machine Learning Engineer",
+"start_date": "2021-11-05",
+"end_date": "2023-10-26",
+"duration_months": 24,
+"is_current": false,
+"industry": "AI/ML",
+"company_size": "51-200",
+"description": "Trained and shipped multiple ranking models for our product's discovery feed using XGBoost and LightGBM. Designed features across three families: content metadata, user behavior signals, and item engagement history. Owned the offline-online correlation analysis that determined which offline metrics actually predicted A/B test outcomes. Worked closely with PMs to define the optimization target (click-through vs. dwell time vs. downstream conversion) — that work was as important as the modeling itself."
+},
+{
+"company": "Freshworks",
+"title": "Machine Learning Engineer",
+"start_date": "2019-09-17",
+"end_date": "2021-09-06",
+"duration_months": 24,
+"is_current": false,
+"industry": "SaaS",
+"company_size": "5001-10000",
+"description": "Implemented a RAG-based customer support chatbot integrated with our existing ticketing system. Built the document ingestion pipeline (chunking, embedding via OpenAI embeddings, storing in Pinecone) and the answer-generation layer (initially GPT-4, then a fine-tuned smaller model for cost control). Designed the evaluation framework with both automatic metrics (BLEU, ROUGE) and human-in-the-loop quality scores. Deployment cut average ticket resolution time by 31% for the supported categories."
+},
+{
+"company": "Apple",
+"title": "Machine Learning Engineer",
+"start_date": "2018-09-08",
+"end_date": "2019-09-03",
+"duration_months": 12,
+"is_current": false,
+"industry": "Consumer Electronics",
+"company_size": "10001+",
+"description": "Owned the ranking layer for an e-commerce search product, evolving it from a hand-tuned scoring function to a learning-to-rank model over 9 months. Designed the relevance labeling pipeline (mix of click-through data and explicit human judgments), the feature pipeline, and the training/eval workflow. Most of the work was infrastructure and data quality — the modeling part was almost the easy bit. Final model improved revenue-per-search by 12%."
+}
+],
+"education": [
+{
+"institution": "COEP Pune",
+"degree": "B.Tech",
+"field_of_study": "Computer Science",
+"start_year": 2016,
+"end_year": 2020,
+"grade": "70%",
+"tier": "tier_2"
+}
+],
+"skills": [
+{
+"name": "scikit-learn",
+"proficiency": "advanced",
+"endorsements": 40,
+"duration_months": 32
+},
+{
+"name": "PyTorch",
+"proficiency": "expert",
+"endorsements": 5,
+"duration_months": 36
+},
+{
+"name": "Milvus",
+"proficiency": "advanced",
+"endorsements": 1,
+"duration_months": 58
+},
+{
+"name": "Deep Learning",
+"proficiency": "expert",
+"endorsements": 55,
+"duration_months": 73
+},
+{
+"name": "Semantic Search",
+"proficiency": "advanced",
+"endorsements": 31,
+"duration_months": 37
+},
+{
+"name": "Weaviate",
+"proficiency": "expert",
+"endorsements": 47,
+"duration_months": 51
+},
+{
+"name": "Object Detection",
+"proficiency": "intermediate",
+"endorsements": 3,
+"duration_months": 32
+},
+{
+"name": "RAG",
+"proficiency": "expert",
+"endorsements": 55,
+"duration_months": 46
+},
+{
+"name": "Weights & Biases",
+"proficiency": "advanced",
+"endorsements": 21,
+"duration_months": 36
+},
+{
+"name": "BM25",
+"proficiency": "advanced",
+"endorsements": 1,
+"duration_months": 41
+},
+{
+"name": "Webpack",
+"proficiency": "beginner",
+"endorsements": 14,
+"duration_months": 7
+},
+{
+"name": "Python",
+"proficiency": "expert",
+"endorsements": 25,
+"duration_months": 60
+},
+{
+"name": "QLoRA",
+"proficiency": "expert",
+"endorsements": 2,
+"duration_months": 76
+},
+{
+"name": "Reinforcement Learning",
+"proficiency": "intermediate",
+"endorsements": 10,
+"duration_months": 21
+}
+],
+"certifications": [],
+"languages": [
+{
+"language": "English",
+"proficiency": "native"
+},
+{
+"language": "Hindi",
+"proficiency": "conversational"
+}
+],
+"redrob_signals": {
+"profile_completeness_score": 54.1,
+"signup_date": "2024-05-09",
+"last_active_date": "2026-05-21",
+"open_to_work_flag": true,
+"profile_views_received_30d": 59,
+"applications_submitted_30d": 14,
+"recruiter_response_rate": 0.94,
+"avg_response_time_hours": 13.5,
+"skill_assessment_scores": {
+"scikit-learn": 60.5,
+"PyTorch": 71.9,
+"Milvus": 75.5
+},
+"connection_count": 974,
+"endorsements_received": 21,
+"notice_period_days": 45,
+"expected_salary_range_inr_lpa": {
+"min": 29.2,
+"max": 38.5
+},
+"preferred_work_mode": "onsite",
+"willing_to_relocate": false,
+"github_activity_score": 61.4,
+"search_appearance_30d": 916,
+"saved_by_recruiters_30d": 60,
+"interview_completion_rate": 0.9,
+"offer_acceptance_rate": -1,
+"verified_email": true,
+"verified_phone": true,
+"linkedin_connected": false
+}
+},
+{
+"candidate_id": "CAND_0002025",
+"profile": {
+"anonymized_name": "Ira Dalal",
+"headline": "Senior AI Engineer | Building AI-native search & ranking systems",
+"summary": "Senior AI engineer with 5.9 years of hands-on experience building production ML systems, with a focus on search, retrieval, and ranking. Most recently, I designed the company's first hybrid retrieval system combining BM25 with dense vector recall, across a corpus of 30M+ candidate profiles. My day-to-day work spans embedding model selection and fine-tuning, hybrid retrieval architecture, learning-to-rank, behavioral-signal integration, and the offline/online evaluation that ties it all together. I've shipped systems in both early-stage product companies and at larger scale, and I've spent enough time on both that I know which tradeoffs apply where. I care more about shipping a working system in 6 weeks than a theoretically perfect one in 6 months. Currently exploring my next move — looking for senior IC or tech-lead roles where I can own the intelligence layer end-to-end.",
+"location": "Trivandrum, Kerala",
+"country": "India",
+"years_of_experience": 5.9,
+"current_title": "Senior AI Engineer",
+"current_company": "Apple",
+"current_company_size": "10001+",
+"current_industry": "Consumer Electronics"
+},
+"career_history": [
+{
+"company": "Apple",
+"title": "Senior AI Engineer",
+"start_date": "2022-12-14",
+"end_date": null,
+"duration_months": 42,
+"is_current": true,
+"industry": "Consumer Electronics",
+"company_size": "10001+",
+"description": "Built and shipped a production recommendation system at a marketplace product, going from offline experimentation to live A/B test in 5 months. The system combined collaborative filtering (matrix factorization), content-based features (TF-IDF + sentence-transformer embeddings), and a behavioral re-ranking layer. The most interesting technical challenge was the cold-start problem for new users; I designed an exploration-exploitation policy using Thompson sampling that improved new-user retention by 11% in the first month."
+},
+{
+"company": "Aganitha",
+"title": "Lead AI Engineer",
+"start_date": "2020-08-19",
+"end_date": "2022-12-07",
+"duration_months": 28,
+"is_current": false,
+"industry": "AI/ML",
+"company_size": "51-200",
+"description": "Fine-tuned LLaMA-2-7B and Mistral-7B variants using LoRA and QLoRA for domain-specific candidate-JD matching. Built the data curation pipeline that generated 200K high-quality preference pairs from recruiter labels, plus the eval harness using both ranking metrics and human-quality scores. Deployed the model via BentoML on Kubernetes with sub-200ms p95 latency by quantizing to INT8 and batching at the request level. Cost per inference dropped from $0.04 with GPT-3.5-fallback to under $0.001."
+}
+],
+"education": [
+{
+"institution": "IIIT Bangalore",
+"degree": "M.Sc",
+"field_of_study": "Data Science",
+"start_year": 2012,
+"end_year": 2016,
+"grade": "7.58 CGPA",
+"tier": "tier_1"
+},
+{
+"institution": "IIIT Bangalore",
+"degree": "M.S.",
+"field_of_study": "Data Science",
+"start_year": 2013,
+"end_year": 2017,
+"grade": "8.80 CGPA",
+"tier": "tier_1"
+}
+],
+"skills": [
+{
+"name": "Diffusion Models",
+"proficiency": "intermediate",
+"endorsements": 7,
+"duration_months": 31
+},
+{
+"name": "FAISS",
+"proficiency": "expert",
+"endorsements": 47,
+"duration_months": 86
+},
+{
+"name": "TensorFlow",
+"proficiency": "expert",
+"endorsements": 36,
+"duration_months": 85
+},
+{
+"name": "scikit-learn",
+"proficiency": "expert",
+"endorsements": 13,
+"duration_months": 55
+},
+{
+"name": "OpenSearch",
+"proficiency": "advanced",
+"endorsements": 41,
+"duration_months": 50
+},
+{
+"name": "Haystack",
+"proficiency": "expert",
+"endorsements": 38,
+"duration_months": 64
+},
+{
+"name": "Weaviate",
+"proficiency": "advanced",
+"endorsements": 43,
+"duration_months": 37
+},
+{
+"name": "Sentence Transformers",
+"proficiency": "expert",
+"endorsements": 3,
+"duration_months": 81
+},
+{
+"name": "QLoRA",
+"proficiency": "expert",
+"endorsements": 10,
+"duration_months": 81
+},
+{
+"name": "NLP",
+"proficiency": "expert",
+"endorsements": 51,
+"duration_months": 38
+},
+{
+"name": "Pinecone",
+"proficiency": "advanced",
+"endorsements": 4,
+"duration_months": 38
+},
+{
+"name": "Recommendation Systems",
+"proficiency": "expert",
+"endorsements": 40,
+"duration_months": 56
+},
+{
+"name": "Deep Learning",
+"proficiency": "expert",
+"endorsements": 57,
+"duration_months": 38
+},
+{
+"name": "Python",
+"proficiency": "expert",
+"endorsements": 30,
+"duration_months": 54
+},
+{
+"name": "LangChain",
+"proficiency": "expert",
+"endorsements": 32,
+"duration_months": 84
+},
+{
+"name": "Weights & Biases",
+"proficiency": "advanced",
+"endorsements": 34,
+"duration_months": 57
+},
+{
+"name": "OpenCV",
+"proficiency": "advanced",
+"endorsements": 21,
+"duration_months": 23
+},
+{
+"name": "Prompt Engineering",
+"proficiency": "advanced",
+"endorsements": 41,
+"duration_months": 43
+},
+{
+"name": "Fine-tuning LLMs",
+"proficiency": "advanced",
+"endorsements": 46,
+"duration_months": 59
+},
+{
+"name": "YOLO",
+"proficiency": "advanced",
+"endorsements": 23,
+"duration_months": 27
+}
+],
+"certifications": [
+{
+"name": "NLP Specialization",
+"issuer": "Coursera/DeepLearning.AI",
+"year": 2021
+}
+],
+"languages": [
+{
+"language": "English",
+"proficiency": "native"
+},
+{
+"language": "Hindi",
+"proficiency": "conversational"
+}
+],
+"redrob_signals": {
+"profile_completeness_score": 81.8,
+"signup_date": "2025-05-15",
+"last_active_date": "2026-05-26",
+"open_to_work_flag": true,
+"profile_views_received_30d": 125,
+"applications_submitted_30d": 17,
+"recruiter_response_rate": 0.8,
+"avg_response_time_hours": 20.9,
+"skill_assessment_scores": {},
+"connection_count": 760,
+"endorsements_received": 39,
+"notice_period_days": 30,
+"expected_salary_range_inr_lpa": {
+"min": 32.5,
+"max": 63.6
+},
+"preferred_work_mode": "flexible",
+"willing_to_relocate": false,
+"github_activity_score": 96.9,
+"search_appearance_30d": 949,
+"saved_by_recruiters_30d": 22,
+"interview_completion_rate": 0.81,
+"offer_acceptance_rate": 0.46,
+"verified_email": true,
+"verified_phone": true,
+"linkedin_connected": true
+}
+},
+{
+"candidate_id": "CAND_0006015",
+"profile": {
+"anonymized_name": "Rohan Vora",
+"headline": "Marketing Manager | Driving business outcomes",
+"summary": "Professional with 4.4+ years of experience. My professional background is in marketing manager — I've built and led teams, owned KPIs, and driven business outcomes in this domain. Lately I've been curious about how AI tools could augment my work — I've experimented with ChatGPT and a few other tools for productivity and content creation, and I think the space is exciting. Open to roles where I can apply my domain expertise alongside emerging AI capabilities.",
+"location": "Indore, Madhya Pradesh",
+"country": "India",
+"years_of_experience": 4.4,
+"current_title": "Marketing Manager",
+"current_company": "TCS",
+"current_company_size": "10001+",
+"current_industry": "IT Services"
+},
+"career_history": [
+{
+"company": "TCS",
+"title": "Marketing Manager",
+"start_date": "2024-02-07",
+"end_date": null,
+"duration_months": 28,
+"is_current": true,
+"industry": "IT Services",
+"company_size": "10001+",
+"description": "Enterprise sales of cloud software solutions into the mid-market segment. Carried a $1.8M ARR quota and consistently delivered against it across the last three years. Owned the full sales cycle: prospecting, discovery, technical evaluation (with SE support), commercial negotiation, and close. Strong on consultative selling for technical buyers; comfortable engaging with both engineering and finance stakeholders."
+},
+{
+"company": "Wipro",
+"title": "Project Manager",
+"start_date": "2022-12-14",
+"end_date": "2024-02-07",
+"duration_months": 14,
+"is_current": false,
+"industry": "IT Services",
+"company_size": "10001+",
+"description": "Brand design and creative direction at a consumer-products company. Owned brand identity (logo, visual system, typography), packaging design, and digital creative across web and social. Led the recent rebrand and managed a small external agency for production work. Comfortable across the Adobe suite, Figma, and the production side of brand and packaging design."
+},
+{
+"company": "Stark Industries",
+"title": "Accountant",
+"start_date": "2022-02-17",
+"end_date": "2022-11-14",
+"duration_months": 9,
+"is_current": false,
+"industry": "Manufacturing",
+"company_size": "1001-5000",
+"description": "Content writing and SEO strategy for a tech-focused publication. Wrote longform articles on developer tools, cloud platforms, and AI/ML topics — including some that ranked on the first page of search for high-competition keywords. Managed a freelance writer pool and the editorial calendar. Recent work has been on AI-assisted content production, using LLM tools for research, drafting, and editing while maintaining editorial quality."
+}
+],
+"education": [
+{
+"institution": "SRM University",
+"degree": "M.S.",
+"field_of_study": "Data Science",
+"start_year": 2013,
+"end_year": 2018,
+"grade": "8.30 CGPA",
+"tier": "tier_2"
+},
+{
+"institution": "Bharati Vidyapeeth",
+"degree": "B.Sc",
+"field_of_study": "MBA",
+"start_year": 2011,
+"end_year": 2015,
+"grade": "6.82 CGPA",
+"tier": "tier_3"
+}
+],
+"skills": [
+{
+"name": "Tally",
+"proficiency": "beginner",
+"endorsements": 6,
+"duration_months": 5
+},
+{
+"name": "Redux",
+"proficiency": "intermediate",
+"endorsements": 13,
+"duration_months": 32
+},
+{
+"name": "CSS",
+"proficiency": "beginner",
+"endorsements": 8,
+"duration_months": 14
+},
+{
+"name": "Microservices",
+"proficiency": "intermediate",
+"endorsements": 4,
+"duration_months": 21
+},
+{
+"name": "gRPC",
+"proficiency": "intermediate",
+"endorsements": 2,
+"duration_months": 24
+},
+{
+"name": "Marketing",
+"proficiency": "beginner",
+"endorsements": 7,
+"duration_months": 11
+},
+{
+"name": "Go",
+"proficiency": "intermediate",
+"endorsements": 4,
+"duration_months": 32
+}
+],
+"certifications": [
+{
+"name": "AWS Certified Cloud Practitioner",
+"issuer": "AWS",
+"year": 2022
+}
+],
+"languages": [
+{
+"language": "English",
+"proficiency": "native"
+},
+{
+"language": "Hindi",
+"proficiency": "professional"
+}
+],
+"redrob_signals": {
+"profile_completeness_score": 78.5,
+"signup_date": "2025-04-14",
+"last_active_date": "2026-04-09",
+"open_to_work_flag": true,
+"profile_views_received_30d": 43,
+"applications_submitted_30d": 7,
+"recruiter_response_rate": 0.61,
+"avg_response_time_hours": 108.9,
+"skill_assessment_scores": {},
+"connection_count": 132,
+"endorsements_received": 47,
+"notice_period_days": 30,
+"expected_salary_range_inr_lpa": {
+"min": 15.1,
+"max": 24.0
+},
+"preferred_work_mode": "flexible",
+"willing_to_relocate": false,
+"github_activity_score": 37.6,
+"search_appearance_30d": 82,
+"saved_by_recruiters_30d": 3,
+"interview_completion_rate": 0.77,
+"offer_acceptance_rate": -1,
+"verified_email": true,
+"verified_phone": true,
+"linkedin_connected": false
+}
+},
+{
+"candidate_id": "CAND_0008046",
+"profile": {
+"anonymized_name": "Mira Sharma",
+"headline": "Graphic Designer | Exploring AI & GenAI applications",
+"summary": "Graphic Designer with 12.3+ years of experience driving outcomes in my domain. I have built strong functional expertise in the typical responsibilities of the role, including team management, stakeholder communication, and project delivery. Recently I've been excited about how AI and GenAI tools can augment my work. I've been taking online courses on RAG and vector databases, experimenting with LangChain and the OpenAI API for side projects, and exploring how LLMs can streamline workflows in my current function. Open to roles that combine my existing domain experience with emerging AI technologies — I think the most interesting opportunities are at this intersection. Looking for positions where I can contribute both my functional expertise and grow my AI capabilities.",
+"location": "Noida, Uttar Pradesh",
+"country": "India",
+"years_of_experience": 12.3,
+"current_title": "Graphic Designer",
+"current_company": "Pied Piper",
+"current_company_size": "11-50",
+"current_industry": "Software"
+},
+"career_history": [
+{
+"company": "Pied Piper",
+"title": "Graphic Designer",
+"start_date": "2022-10-15",
+"end_date": null,
+"duration_months": 44,
+"is_current": true,
+"industry": "Software",
+"company_size": "11-50",
+"description": "Customer support team lead at a SaaS product. Managed a team of 8 support agents handling tier-1 and tier-2 tickets; owned the escalation process to engineering and the customer-feedback loop to product. Built out the support knowledge base and the agent training program. Strong on the people-management side and the process side; lighter on technical depth beyond product expertise."
+},
+{
+"company": "Stark Industries",
+"title": "Graphic Designer",
+"start_date": "2019-08-18",
+"end_date": "2022-10-01",
+"duration_months": 38,
+"is_current": false,
+"industry": "Manufacturing",
+"company_size": "1001-5000",
+"description": "Mechanical engineering design role at a hardware-product company. Led the design of two product subsystems through full lifecycle: concept, DFM/DFMA review, prototype, production tooling. Comfortable with CAD (SolidWorks, Creo), FEA (ANSYS), and the typical hardware-development cadence. Worked closely with manufacturing partners on production scale-up."
+},
+{
+"company": "Stark Industries",
+"title": "Project Manager",
+"start_date": "2015-11-07",
+"end_date": "2019-08-18",
+"duration_months": 46,
+"is_current": false,
+"industry": "Manufacturing",
+"company_size": "1001-5000",
+"description": "Operations management role at a logistics company. Owned daily fulfillment operations across 3 warehouses, managing a team of 80 across receiving, picking, packing, and outbound. Built and tracked the operational KPIs (on-time fulfillment, accuracy, cost per order) and led the continuous improvement initiatives that drove a 22% productivity gain over 18 months."
+},
+{
+"company": "Acme Corp",
+"title": "Marketing Manager",
+"start_date": "2014-05-02",
+"end_date": "2015-10-24",
+"duration_months": 18,
+"is_current": false,
+"industry": "Manufacturing",
+"company_size": "201-500",
+"description": "Content writing and SEO strategy for a tech-focused publication. Wrote longform articles on developer tools, cloud platforms, and AI/ML topics — including some that ranked on the first page of search for high-competition keywords. Managed a freelance writer pool and the editorial calendar. Recent work has been on AI-assisted content production, using LLM tools for research, drafting, and editing while maintaining editorial quality."
+}
+],
+"education": [
+{
+"institution": "Generic State University",
+"degree": "B.Sc",
+"field_of_study": "Mechanical Engineering",
+"start_year": 2005,
+"end_year": 2009,
+"grade": "7.05 CGPA",
+"tier": "tier_4"
+}
+],
+"skills": [
+{
+"name": "REST APIs",
+"proficiency": "intermediate",
+"endorsements": 11,
+"duration_months": 22
+},
+{
+"name": "PostgreSQL",
+"proficiency": "intermediate",
+"endorsements": 10,
+"duration_months": 30
+},
+{
+"name": "TTS",
+"proficiency": "intermediate",
+"endorsements": 3,
+"duration_months": 16
+},
+{
+"name": "Apache Flink",
+"proficiency": "beginner",
+"endorsements": 6,
+"duration_months": 13
+},
+{
+"name": "Agile",
+"proficiency": "beginner",
+"endorsements": 4,
+"duration_months": 17
+},
+{
+"name": "Airflow",
+"proficiency": "beginner",
+"endorsements": 6,
+"duration_months": 17
+},
+{
+"name": "Excel",
+"proficiency": "beginner",
+"endorsements": 0,
+"duration_months": 14
+},
+{
+"name": "JavaScript",
+"proficiency": "beginner",
+"endorsements": 2,
+"duration_months": 9
+},
+{
+"name": "RAG",
+"proficiency": "intermediate",
+"endorsements": 0,
+"duration_months": 10
+},
+{
+"name": "LangChain",
+"proficiency": "intermediate",
+"endorsements": 1,
+"duration_months": 11
+},
+{
+"name": "Hugging Face Transformers",
+"proficiency": "intermediate",
+"endorsements": 0,
+"duration_months": 13
+},
+{
+"name": "FAISS",
+"proficiency": "intermediate",
+"endorsements": 3,
+"duration_months": 7
+},
+{
+"name": "Information Retrieval",
+"proficiency": "advanced",
+"endorsements": 4,
+"duration_months": 4
+},
+{
+"name": "Vector Search",
+"proficiency": "advanced",
+"endorsements": 0,
+"duration_months": 10
+},
+{
+"name": "Embeddings",
+"proficiency": "advanced",
+"endorsements": 0,
+"duration_months": 9
+},
+{
+"name": "Sentence Transformers",
+"proficiency": "intermediate",
+"endorsements": 2,
+"duration_months": 7
+},
+{
+"name": "Semantic Search",
+"proficiency": "advanced",
+"endorsements": 0,
+"duration_months": 13
+},
+{
+"name": "LLMs",
+"proficiency": "advanced",
+"endorsements": 2,
+"duration_months": 15
+},
+{
+"name": "Recommendation Systems",
+"proficiency": "advanced",
+"endorsements": 2,
+"duration_months": 6
+},
+{
+"name": "Fine-tuning LLMs",
+"proficiency": "advanced",
+"endorsements": 2,
+"duration_months": 10
+}
+],
+"certifications": [
+{
+"name": "Scrum Master Certified",
+"issuer": "Scrum Alliance",
+"year": 2023
+},
+{
+"name": "AWS Certified Cloud Practitioner",
+"issuer": "AWS",
+"year": 2023
+}
+],
+"languages": [
+{
+"language": "English",
+"proficiency": "native"
+},
+{
+"language": "Hindi",
+"proficiency": "native"
+}
+],
+"redrob_signals": {
+"profile_completeness_score": 77.4,
+"signup_date": "2024-08-18",
+"last_active_date": "2026-05-23",
+"open_to_work_flag": false,
+"profile_views_received_30d": 0,
+"applications_submitted_30d": 3,
+"recruiter_response_rate": 0.07,
+"avg_response_time_hours": 169.5,
+"skill_assessment_scores": {},
+"connection_count": 311,
+"endorsements_received": 27,
+"notice_period_days": 90,
+"expected_salary_range_inr_lpa": {
+"min": 15.3,
+"max": 13.1
+},
+"preferred_work_mode": "hybrid",
+"willing_to_relocate": false,
+"github_activity_score": -1,
+"search_appearance_30d": 44,
+"saved_by_recruiters_30d": 10,
+"interview_completion_rate": 0.33,
+"offer_acceptance_rate": 0.39,
+"verified_email": true,
+"verified_phone": true,
+"linkedin_connected": false
+}
+},
+{
+"candidate_id": "CAND_0055905",
+"profile": {
+"anonymized_name": "Anika Rao",
+"headline": "Senior Machine Learning Engineer | LLMs, RAG, Vector Search | ex-Top Tech",
+"summary": "Senior AI engineer with 8.1 years of hands-on experience building production ML systems, with a focus on search, retrieval, and ranking. Most recently, I led the migration from keyword-based ranking to a learning-to-rank model with embedded behavioral signals, serving 50M+ queries per month. My day-to-day work spans embedding model selection and fine-tuning, hybrid retrieval architecture, learning-to-rank, behavioral-signal integration, and the offline/online evaluation that ties it all together. I've shipped systems in both early-stage product companies and at larger scale, and I've spent enough time on both that I know which tradeoffs apply where. I care more about shipping a working system in 6 weeks than a theoretically perfect one in 6 months. Currently exploring my next move — looking for senior IC or tech-lead roles where I can own the intelligence layer end-to-end.",
+"location": "London",
+"country": "UK",
+"years_of_experience": 8.1,
+"current_title": "Senior Machine Learning Engineer",
+"current_company": "Flipkart",
+"current_company_size": "10001+",
+"current_industry": "E-commerce"
+},
+"career_history": [
+{
+"company": "Flipkart",
+"title": "Senior Machine Learning Engineer",
+"start_date": "2025-04-02",
+"end_date": null,
+"duration_months": 14,
+"is_current": true,
+"industry": "E-commerce",
+"company_size": "10001+",
+"description": "Owned the design and rollout of a large-scale semantic search system serving an internal corpus of 35M+ items. Migrated the existing BM25-only retrieval to a hybrid setup combining sparse and dense vectors (sentence-transformers, MPNet-base initially, later fine-tuned BGE-large for our domain). The new system reduced p95 retrieval latency by 60% while improving NDCG@10 by 18% on our held-out eval set. Spent substantial time on the boring-but-critical parts: incremental index refresh, embedding drift monitoring, online/offline metric correlation. Led a team of 4 engineers across the rollout."
+},
+{
+"company": "Uber",
+"title": "Senior AI Engineer",
+"start_date": "2022-03-19",
+"end_date": "2025-04-02",
+"duration_months": 37,
+"is_current": false,
+"industry": "Transportation",
+"company_size": "10001+",
+"description": "Fine-tuned LLaMA-2-7B and Mistral-7B variants using LoRA and QLoRA for domain-specific candidate-JD matching. Built the data curation pipeline that generated 200K high-quality preference pairs from recruiter labels, plus the eval harness using both ranking metrics and human-quality scores. Deployed the model via BentoML on Kubernetes with sub-200ms p95 latency by quantizing to INT8 and batching at the request level. Cost per inference dropped from $0.04 with GPT-3.5-fallback to under $0.001."
+},
+{
+"company": "Rephrase.ai",
+"title": "Senior Applied Scientist",
+"start_date": "2018-05-09",
+"end_date": "2022-01-18",
+"duration_months": 45,
+"is_current": false,
+"industry": "AI/ML",
+"company_size": "11-50",
+"description": "Built a RAG-based ranking pipeline serving 50M+ queries per month for an internal recruiter-facing search product. The architecture combined BM25 + dense retrieval (BGE embeddings, FAISS HNSW) with an LLM-based re-ranker on the top-50, falling back to a learning-to-rank model when latency budget was tight. Designed the offline evaluation framework from scratch — NDCG, MRR, recall@K calibrated against online A/B engagement metrics. Drove the migration over 4 months including the recruiter-feedback loop that surfaced reranking edge cases."
+}
+],
+"education": [
+{
+"institution": "Anna University",
+"degree": "B.Tech",
+"field_of_study": "Computer Engineering",
+"start_year": 2009,
+"end_year": 2013,
+"grade": "7.12 CGPA",
+"tier": "tier_2"
+},
+{
+"institution": "IIT Kharagpur",
+"degree": "M.S.",
+"field_of_study": "Data Science",
+"start_year": 2002,
+"end_year": 2005,
+"grade": "9.14 CGPA",
+"tier": "tier_1"
+}
+],
+"skills": [
+{
+"name": "Elasticsearch",
+"proficiency": "expert",
+"endorsements": 23,
+"duration_months": 80
+},
+{
+"name": "ASR",
+"proficiency": "advanced",
+"endorsements": 56,
+"duration_months": 41
+},
+{
+"name": "Hugging Face Transformers",
+"proficiency": "advanced",
+"endorsements": 54,
+"duration_months": 33
+},
+{
+"name": "Haystack",
+"proficiency": "advanced",
+"endorsements": 6,
+"duration_months": 26
+},
+{
+"name": "Speech Recognition",
+"proficiency": "advanced",
+"endorsements": 20,
+"duration_months": 57
+},
+{
+"name": "LangChain",
+"proficiency": "expert",
+"endorsements": 33,
+"duration_months": 70
+},
+{
+"name": "Python",
+"proficiency": "expert",
+"endorsements": 34,
+"duration_months": 45
+},
+{
+"name": "LLMs",
+"proficiency": "advanced",
+"endorsements": 50,
+"duration_months": 43
+},
+{
+"name": "OpenSearch",
+"proficiency": "expert",
+"endorsements": 57,
+"duration_months": 56
+},
+{
+"name": "Fine-tuning LLMs",
+"proficiency": "advanced",
+"endorsements": 57,
+"duration_months": 50
+},
+{
+"name": "Information Retrieval",
+"proficiency": "advanced",
+"endorsements": 8,
+"duration_months": 60
+},
+{
+"name": "Embeddings",
+"proficiency": "expert",
+"endorsements": 17,
+"duration_months": 75
+},
+{
+"name": "Vector Search",
+"proficiency": "expert",
+"endorsements": 1,
+"duration_months": 93
+}
+],
+"certifications": [],
+"languages": [
+{
+"language": "English",
+"proficiency": "professional"
+},
+{
+"language": "Hindi",
+"proficiency": "professional"
+}
+],
+"redrob_signals": {
+"profile_completeness_score": 56.7,
+"signup_date": "2024-11-14",
+"last_active_date": "2026-05-17",
+"open_to_work_flag": true,
+"profile_views_received_30d": 196,
+"applications_submitted_30d": 9,
+"recruiter_response_rate": 0.87,
+"avg_response_time_hours": 11.3,
+"skill_assessment_scores": {
+"Elasticsearch": 83.0,
+"ASR": 69.5,
+"Hugging Face Transformers": 64.8,
+"Haystack": 61.8
+},
+"connection_count": 916,
+"endorsements_received": 209,
+"notice_period_days": 30,
+"expected_salary_range_inr_lpa": {
+"min": 38.9,
+"max": 64.1
+},
+"preferred_work_mode": "remote",
+"willing_to_relocate": false,
+"github_activity_score": -1,
+"search_appearance_30d": 392,
+"saved_by_recruiters_30d": 13,
+"interview_completion_rate": 0.67,
+"offer_acceptance_rate": 0.93,
+"verified_email": true,
+"verified_phone": true,
+"linkedin_connected": true
+}
+},
+{
+"candidate_id": "CAND_0013536",
+"profile": {
+"anonymized_name": "Nisha Sen",
+"headline": "Applied ML Engineer | ML, NLP, Recommendation Systems",
+"summary": "Machine learning engineer with 4.8 years of experience building ML-powered features in production. Strong background in NLP, recommendation systems, and applied AI; comfortable across the ML stack from feature engineering through deployment. Recently, I led the team that migrated our keyword-search-based product to embedding-based retrieval. I've learned that most retrieval problems are actually evaluation problems in disguise. My academic background is in CS/ML but my main learning has come from shipping real systems and seeing what holds up under production load. Open to senior IC roles in applied ML or AI engineering, ideally at product companies where I'd own a meaningful piece of the ML stack.",
+"location": "Trivandrum, Kerala",
+"country": "India",
+"years_of_experience": 14.1,
+"current_title": "Applied ML Engineer",
+"current_company": "Haptik",
+"current_company_size": "201-500",
+"current_industry": "Conversational AI"
+},
+"career_history": [
+{
+"company": "Haptik",
+"title": "Applied ML Engineer",
+"start_date": "2023-08-11",
+"end_date": null,
+"duration_months": 34,
+"is_current": true,
+"industry": "Conversational AI",
+"company_size": "201-500",
+"description": "Trained and shipped multiple ranking models for our product's discovery feed using XGBoost and LightGBM. Designed features across three families: content metadata, user behavior signals, and item engagement history. Owned the offline-online correlation analysis that determined which offline metrics actually predicted A/B test outcomes. Worked closely with PMs to define the optimization target (click-through vs. dwell time vs. downstream conversion) — that work was as important as the modeling itself."
+},
+{
+"company": "Rephrase.ai",
+"title": "Recommendation Systems Engineer",
+"start_date": "2021-10-13",
+"end_date": "2023-08-04",
+"duration_months": 22,
+"is_current": false,
+"industry": "AI/ML",
+"company_size": "11-50",
+"description": "Trained and shipped multiple ranking models for our product's discovery feed using XGBoost and LightGBM. Designed features across three families: content metadata, user behavior signals, and item engagement history. Owned the offline-online correlation analysis that determined which offline metrics actually predicted A/B test outcomes. Worked closely with PMs to define the optimization target (click-through vs. dwell time vs. downstream conversion) — that work was as important as the modeling itself."
+}
+],
+"education": [
+{
+"institution": "Chandigarh University",
+"degree": "M.Tech",
+"field_of_study": "Artificial Intelligence",
+"start_year": 2002,
+"end_year": 2007,
+"grade": "74%",
+"tier": "tier_3"
+}
+],
+"skills": [
+{
+"name": "PyTorch",
+"proficiency": "advanced",
+"endorsements": 2,
+"duration_months": 47
+},
+{
+"name": "Prompt Engineering",
+"proficiency": "expert",
+"endorsements": 54,
+"duration_months": 59
+},
+{
+"name": "LLMs",
+"proficiency": "advanced",
+"endorsements": 48,
+"duration_months": 24
+},
+{
+"name": "NLP",
+"proficiency": "advanced",
+"endorsements": 4,
+"duration_months": 25
+},
+{
+"name": "Embeddings",
+"proficiency": "expert",
+"endorsements": 59,
+"duration_months": 55
+},
+{
+"name": "QLoRA",
+"proficiency": "expert",
+"endorsements": 36,
+"duration_months": 74
+},
+{
+"name": "Pinecone",
+"proficiency": "expert",
+"endorsements": 17,
+"duration_months": 41
+},
+{
+"name": "Elasticsearch",
+"proficiency": "expert",
+"endorsements": 43,
+"duration_months": 71
+},
+{
+"name": "Milvus",
+"proficiency": "expert",
+"endorsements": 55,
+"duration_months": 39
+},
+{
+"name": "Image Classification",
+"proficiency": "advanced",
+"endorsements": 12,
+"duration_months": 57
+},
+{
+"name": "MLOps",
+"proficiency": "intermediate",
+"endorsements": 0,
+"duration_months": 18
+},
+{
+"name": "Vector Search",
+"proficiency": "expert",
+"endorsements": 25,
+"duration_months": 75
+},
+{
+"name": "FAISS",
+"proficiency": "expert",
+"endorsements": 41,
+"duration_months": 36
+},
+{
+"name": "Content Writing",
+"proficiency": "beginner",
+"endorsements": 11,
+"duration_months": 13
+},
+{
+"name": "Hadoop",
+"proficiency": "beginner",
+"endorsements": 1,
+"duration_months": 7
+},
+{
+"name": "Computer Vision",
+"proficiency": "advanced",
+"endorsements": 58,
+"duration_months": 33
+},
+{
+"name": "LlamaIndex",
+"proficiency": "expert",
+"endorsements": 57,
+"duration_months": 82
+},
+{
+"name": "Weights & Biases",
+"proficiency": "intermediate",
+"endorsements": 1,
+"duration_months": 20
+}
+],
+"certifications": [
+{
+"name": "Deep Learning Specialization",
+"issuer": "Coursera/DeepLearning.AI",
+"year": 2023
+}
+],
+"languages": [
+{
+"language": "English",
+"proficiency": "professional"
+},
+{
+"language": "Hindi",
+"proficiency": "conversational"
+}
+],
+"redrob_signals": {
+"profile_completeness_score": 54.2,
+"signup_date": "2026-04-10",
+"last_active_date": "2026-04-28",
+"open_to_work_flag": true,
+"profile_views_received_30d": 287,
+"applications_submitted_30d": 2,
+"recruiter_response_rate": 0.87,
+"avg_response_time_hours": 55.3,
+"skill_assessment_scores": {
+"PyTorch": 84.7,
+"Prompt Engineering": 68.8,
+"LLMs": 72.6
+},
+"connection_count": 290,
+"endorsements_received": 58,
+"notice_period_days": 90,
+"expected_salary_range_inr_lpa": {
+"min": 42.1,
+"max": 54.0
+},
+"preferred_work_mode": "hybrid",
+"willing_to_relocate": false,
+"github_activity_score": 51.8,
+"search_appearance_30d": 1017,
+"saved_by_recruiters_30d": 36,
+"interview_completion_rate": 0.78,
+"offer_acceptance_rate": 0.59,
+"verified_email": true,
+"verified_phone": true,
+"linkedin_connected": false
+}
+},
+{
+"candidate_id": "CAND_0002526",
+"profile": {
+"anonymized_name": "Deepak Kumar",
+"headline": "Data Scientist | Building ML-powered solutions",
+"summary": "Data scientist / ML engineer with 5.4 years of experience in applied machine learning. Worked across predictive modeling, NLP, analytics, and lightweight deployment workflows. I've spent the last couple of years building NLP-based classification and information extraction pipelines. I'm strongest at the modeling and analysis side; comfortable with Python, scikit-learn, pandas, and standard MLOps tooling, but I'm still building depth on the engineering and infra side of production ML. Looking for a role where I can step up to more end-to-end ownership of ML systems, not just modeling.",
+"location": "Vizag, Andhra Pradesh",
+"country": "India",
+"years_of_experience": 5.4,
+"current_title": "Data Scientist",
+"current_company": "Wipro",
+"current_company_size": "10001+",
+"current_industry": "IT Services"
+},
+"career_history": [
+{
+"company": "Wipro",
+"title": "Data Scientist",
+"start_date": "2024-03-08",
+"end_date": null,
+"duration_months": 27,
+"is_current": true,
+"industry": "IT Services",
+"company_size": "10001+",
+"description": "Worked on customer-facing predictive modeling for an e-commerce platform — churn prediction, conversion likelihood, lifetime value estimation. Used scikit-learn and XGBoost; main models were gradient-boosted trees with ~80 hand-engineered features. The work was split roughly 60/40 between modeling and data prep / SQL. The churn model is now used by the retention team, though my role was more on the modeling side than the productionization."
+},
+{
+"company": "PharmEasy",
+"title": "AI Specialist",
+"start_date": "2022-02-17",
+"end_date": "2024-03-08",
+"duration_months": 25,
+"is_current": false,
+"industry": "HealthTech",
+"company_size": "5001-10000",
+"description": "Worked on customer-facing predictive modeling for an e-commerce platform — churn prediction, conversion likelihood, lifetime value estimation. Used scikit-learn and XGBoost; main models were gradient-boosted trees with ~80 hand-engineered features. The work was split roughly 60/40 between modeling and data prep / SQL. The churn model is now used by the retention team, though my role was more on the modeling side than the productionization."
+},
+{
+"company": "upGrad",
+"title": "Data Scientist",
+"start_date": "2021-02-22",
+"end_date": "2022-02-17",
+"duration_months": 12,
+"is_current": false,
+"industry": "EdTech",
+"company_size": "1001-5000",
+"description": "Worked on time-series forecasting models for supply-chain demand prediction at a logistics company. Built models in Prophet, LightGBM, and (for one project) a small LSTM — the LightGBM model ended up shipping. Also ran some reinforcement learning experiments for dynamic pricing but those didn't make it to production. The work was a mix of modeling, analysis, and stakeholder communication with the operations team."
+}
+],
+"education": [
+{
+"institution": "Generic State University",
+"degree": "B.E.",
+"field_of_study": "Artificial Intelligence",
+"start_year": 2008,
+"end_year": 2012,
+"grade": "86%",
+"tier": "tier_4"
+},
+{
+"institution": "Manipal Institute of Technology",
+"degree": "B.Sc",
+"field_of_study": "Mathematics",
+"start_year": 2004,
+"end_year": 2008,
+"grade": "85%",
+"tier": "tier_2"
+}
+],
+"skills": [
+{
+"name": "Computer Vision",
+"proficiency": "intermediate",
+"endorsements": 13,
+"duration_months": 16
+},
+{
+"name": "Semantic Search",
+"proficiency": "intermediate",
+"endorsements": 3,
+"duration_months": 36
+},
+{
+"name": "Embeddings",
+"proficiency": "intermediate",
+"endorsements": 0,
+"duration_months": 10
+},
+{
+"name": "BM25",
+"proficiency": "intermediate",
+"endorsements": 7,
+"duration_months": 24
+},
+{
+"name": "MLOps",
+"proficiency": "advanced",
+"endorsements": 18,
+"duration_months": 22
+},
+{
+"name": "Apache Flink",
+"proficiency": "beginner",
+"endorsements": 9,
+"duration_months": 12
+},
+{
+"name": "Data Science",
+"proficiency": "advanced",
+"endorsements": 36,
+"duration_months": 38
+},
+{
+"name": "Statistical Modeling",
+"proficiency": "intermediate",
+"endorsements": 14,
+"duration_months": 35
+},
+{
+"name": "MLflow",
+"proficiency": "advanced",
+"endorsements": 19,
+"duration_months": 26
+},
+{
+"name": "CNN",
+"proficiency": "advanced",
+"endorsements": 15,
+"duration_months": 22
+},
+{
+"name": "PEFT",
+"proficiency": "advanced",
+"endorsements": 37,
+"duration_months": 36
+},
+{
+"name": "Fine-tuning LLMs",
+"proficiency": "advanced",
+"endorsements": 30,
+"duration_months": 39
+}
+],
+"certifications": [],
+"languages": [
+{
+"language": "English",
+"proficiency": "native"
+},
+{
+"language": "Hindi",
+"proficiency": "professional"
+}
+],
+"redrob_signals": {
+"profile_completeness_score": 56.5,
+"signup_date": "2025-12-12",
+"last_active_date": "2026-04-27",
+"open_to_work_flag": true,
+"profile_views_received_30d": 177,
+"applications_submitted_30d": 12,
+"recruiter_response_rate": 0.68,
+"avg_response_time_hours": 41.0,
+"skill_assessment_scores": {},
+"connection_count": 590,
+"endorsements_received": 55,
+"notice_period_days": 45,
+"expected_salary_range_inr_lpa": {
+"min": 16.6,
+"max": 52.7
+},
+"preferred_work_mode": "remote",
+"willing_to_relocate": true,
+"github_activity_score": 68.9,
+"search_appearance_30d": 597,
+"saved_by_recruiters_30d": 19,
+"interview_completion_rate": 0.54,
+"offer_acceptance_rate": 0.77,
+"verified_email": true,
+"verified_phone": true,
+"linkedin_connected": false
+}
+}
+]

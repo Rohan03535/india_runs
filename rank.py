@@ -94,10 +94,29 @@ def main():
     parser.add_argument('--candidates', default='./data/candidates.jsonl')
     parser.add_argument('--artifacts', default='./artifacts')
     parser.add_argument('--out', default='./submission.csv')
+    parser.add_argument('--jd', default='./docs/job_description.txt',
+                        help='Job description to rank against (any JD — the engine '
+                             'derives HyRe profiles, location policy & gates from it)')
     parser.add_argument('--top-k', type=int, default=100)
     args = parser.parse_args()
 
     arts = Path(args.artifacts)
+
+    # ------------------------------------------------------------------ #
+    # 0. Deep job understanding — derive the scoring spec from the JD     #
+    #    (offline; no LLM/network). Makes the engine general across JDs;  #
+    #    on the released JD it reproduces the gold-validated gates.       #
+    # ------------------------------------------------------------------ #
+    from src.jd_spec import parse_jd
+    jd_spec = None
+    try:
+        jd_spec = parse_jd(Path(args.jd).read_text(encoding='utf-8'))
+        print(f"JD understood: {jd_spec.role_title} | YOE {jd_spec.yoe_min:.0f}-"
+              f"{jd_spec.yoe_max:.0f} | country={jd_spec.country} "
+              f"visa_sponsor={jd_spec.visa_sponsorship} | must-haves={jd_spec.must_haves}")
+    except Exception as e:
+        print(f"JD parse failed ({e}); falling back to built-in Senior-AI-Engineer config")
+    hyre_profiles = jd_spec.hyre_profiles if jd_spec else HYRE_PROFILES
 
     # ------------------------------------------------------------------ #
     # 1. Load precomputed artifacts                                        #
@@ -193,8 +212,8 @@ def main():
 
         from sentence_transformers import SentenceTransformer
         model = SentenceTransformer(str(arts / 'bge-small'), local_files_only=True)
-        # HyRe: encode several ideal-candidate profiles, match to the BEST archetype
-        hyre_vecs = model.encode(HYRE_PROFILES, normalize_embeddings=True,
+        # HyRe: encode the JD-derived ideal-candidate profiles, match to BEST archetype
+        hyre_vecs = model.encode(hyre_profiles, normalize_embeddings=True,
                                  convert_to_numpy=True).astype(np.float32)
         cosine_sim = (embeddings @ hyre_vecs.T).max(axis=1)   # (N,) best archetype
         # min-max normalize to [0,1] (matches the gold-validated blend)
@@ -274,17 +293,22 @@ def main():
     #     honest composite 0.884 -> 0.910 and NDCG@10 0.801 -> 0.847,     #
     #     while in-India candidates are untouched.                        #
     # ------------------------------------------------------------------ #
-    LOC_OUTSIDE_NO_RELOCATE = 0.50   # abroad + won't relocate (no visa sponsorship)
-    LOC_OUTSIDE_RELOCATE    = 0.80   # abroad but willing to relocate (case-by-case)
     location_mults = np.ones(N, dtype=np.float32)
-    for i in range(N):
-        f = all_features[i]
-        if not f.get('in_india', False):
-            location_mults[i] = (LOC_OUTSIDE_RELOCATE
-                                 if f.get('willing_to_relocate', False)
-                                 else LOC_OUTSIDE_NO_RELOCATE)
+    if jd_spec is not None:
+        # location policy derived from the JD (country, visa-sponsorship stance)
+        for i in range(N):
+            f = all_features[i]
+            location_mults[i] = jd_spec.location_mult(
+                f.get('in_india', False), f.get('willing_to_relocate', False),
+                f.get('in_target_city', False))
+    else:
+        for i in range(N):
+            f = all_features[i]
+            if not f.get('in_india', False):
+                location_mults[i] = 0.80 if f.get('willing_to_relocate', False) else 0.50
     combined = combined * location_mults
-    print(f"  Location gate: {(location_mults < 1.0).sum():,} non-India candidates down-weighted")
+    print(f"  Location gate: {(location_mults < 1.0).sum():,} candidates down-weighted "
+          f"(JD country={jd_spec.country if jd_spec else 'india'})")
 
     # ------------------------------------------------------------------ #
     # 7. Kill honeypots                                                   #
