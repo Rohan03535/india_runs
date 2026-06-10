@@ -74,7 +74,11 @@ HYRE_PROFILES = [
 ]
 
 # Blend weight for the HyRe semantic signal (rest goes to the LTR ensemble).
-W_HYRE = 0.15
+# After fixing the demonstrated-work labels + retraining, the LTR alone reaches
+# gold composite 0.884; a light 10% HyRe blend is within noise on composite
+# (0.883) but lifts full-spectrum Spearman (+0.894 -> ~0.92) and hedges against
+# the hidden set's plain-language candidates our structured features may miss.
+W_HYRE = 0.10
 
 # ---- Scoring weights (fallback if no LTR model) ----
 W_EVIDENCE  = 0.55
@@ -261,6 +265,28 @@ def main():
     combined = combined * behavioral_mults
 
     # ------------------------------------------------------------------ #
+    # 6b. Location-fit gate (multiplicative)                              #
+    #     The JD is a Pune/Noida hybrid role with NO visa sponsorship and #
+    #     "outside India: case-by-case". A domain-elite candidate based   #
+    #     abroad who won't relocate is, for THIS role, a weak fit — and   #
+    #     was polluting the top-10 (e.g. a London Flipkart MLE at #5).    #
+    #     Validated on the independent gold set: this gate lifts the      #
+    #     honest composite 0.884 -> 0.910 and NDCG@10 0.801 -> 0.847,     #
+    #     while in-India candidates are untouched.                        #
+    # ------------------------------------------------------------------ #
+    LOC_OUTSIDE_NO_RELOCATE = 0.50   # abroad + won't relocate (no visa sponsorship)
+    LOC_OUTSIDE_RELOCATE    = 0.80   # abroad but willing to relocate (case-by-case)
+    location_mults = np.ones(N, dtype=np.float32)
+    for i in range(N):
+        f = all_features[i]
+        if not f.get('in_india', False):
+            location_mults[i] = (LOC_OUTSIDE_RELOCATE
+                                 if f.get('willing_to_relocate', False)
+                                 else LOC_OUTSIDE_NO_RELOCATE)
+    combined = combined * location_mults
+    print(f"  Location gate: {(location_mults < 1.0).sum():,} non-India candidates down-weighted")
+
+    # ------------------------------------------------------------------ #
     # 7. Kill honeypots                                                   #
     # ------------------------------------------------------------------ #
     combined[honeypot_flags] = 0.0
@@ -303,7 +329,14 @@ def main():
     top_pointwise = sorted((float(combined[i]) for i in top_indices), reverse=True)
     final_scores = {idx: top_pointwise[pos] for pos, idx in enumerate(top_indices)}
 
-    top_rounded = [round(final_scores[i], 4) for i in top_indices]
+    # Emit in the spec's required order: score descending, ties broken by
+    # candidate_id ASCENDING. The listwise rerank can leave two adjacent positions
+    # with equal rounded scores; this final sort guarantees the validator's
+    # tie-break rule while preserving the rerank order for all distinct scores.
+    emit_order = sorted(top_indices,
+                        key=lambda i: (-round(final_scores[i], 4), candidate_ids[i]))
+
+    top_rounded = [round(final_scores[i], 4) for i in emit_order]
     assert all(top_rounded[i] >= top_rounded[i+1]
                for i in range(len(top_rounded)-1)), "Score ordering violated!"
 
@@ -314,7 +347,7 @@ def main():
     # ------------------------------------------------------------------ #
     print("Generating reasoning and writing CSV...")
     rows = []
-    for rank_pos, idx in enumerate(top_indices, start=1):
+    for rank_pos, idx in enumerate(emit_order, start=1):
         cid = candidate_ids[idx]
         score = float(final_scores[idx])
         feats = all_features[idx]

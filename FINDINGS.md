@@ -80,18 +80,28 @@ candidate to the best archetype. Blending **15% HyRe** into the LTR ensemble:
 `rank.py` now ships this blend. Runtime 1.6 min (budget 5 min), 0 honeypots in
 top-100, submission valid. See `eval/test_hyre_gold.py`.
 
+## Progress (honest composite vs independent gold)
+
+| Step | NDCG@10 | Composite | Spearman |
+|---|---|---|---|
+| Session start (pure LTR on circular labels) | 0.778 | 0.868 | +0.895 |
+| + HyRe semantic blend | 0.794 | 0.877 | +0.926 |
+| + relabel & retrain (demonstrated-work rescue) | 0.801 | 0.884 | +0.894 |
+| **+ location-fit gate (shipped pipeline)** | **0.847** | **0.910** | **+0.921** |
+
+Net **+0.042 composite / +0.069 NDCG@10**, all measured on independent truth.
+Submission valid, 0 honeypots in top-100, ~1 min runtime.
+
 ## Roadmap (highest leverage first)
 
-1. **Relabel + retrain (the big lever).** Broaden `shipped_domain` and the
-   demonstrated-work rescue in `src/features.py` / `weak_supervision.py` so
-   plain-language demonstrated work (domain_count≥3 + eval + prod + pre-LLM +
-   product-co tenure) earns tier-5 even without buzzwords. Retrain the LTR.
-   Validate on the **held-out** gold set (never train on it). Target: recover the
-   3 stuck tier-5s, push NDCG@10 well above 0.80.
-2. **Location/availability at the very top.** A few outside-India / no-relocation
-   candidates still rank in the top-5 (e.g. `CAND_0055905` at #2). Add an explicit
-   soft location-fit penalty validated on gold; the JD treats outside-India as
-   "case-by-case, no visa sponsorship".
+1. ✅ **DONE — Relabel + retrain.** Broadened the demonstrated-work rescue in
+   `weak_supervision.py` so deep plain-language domain work (domain≥4 + depth +
+   eval + prod + product-co≥36mo + pre-LLM≥24mo) earns tier-5 without the "shipped"
+   verb. Retrained the LTR. Gold composite 0.868 → 0.884.
+2. ✅ **DONE — Location-fit gate.** Outside-India candidates down-weighted (0.50×
+   if not willing to relocate, 0.80× if willing) — the JD is an India hybrid role
+   with no visa sponsorship. Removed a London-based candidate from #1; gold
+   composite 0.884 → 0.910, NDCG@10 → 0.847. In `rank.py` + `eval/gold_eval.py`.
 3. **Reasoning column (Stage-4 points).** Fix recycled-quote reuse and ensure
    rank-consistency (no critical reasoning at rank #1). Make every line cite a
    specific profile fact + connect to a JD requirement + name honest concerns.

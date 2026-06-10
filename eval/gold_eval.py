@@ -131,9 +131,18 @@ def main():
 
     with open(ARTS / 'candidate_ids.pkl', 'rb') as f:
         cand_ids = pickle.load(f)
+    with open(ARTS / 'features.pkl', 'rb') as f:
+        all_features = pickle.load(f)
     idx_of = {c: i for i, c in enumerate(cand_ids)}
     beh = np.load(ARTS / 'behavioral_mults.npy')
     hp = np.load(ARTS / 'honeypot_flags.npy')
+
+    # Production location-fit gate (mirrors rank.py): abroad candidates are
+    # down-weighted for this India hybrid / no-visa-sponsorship role.
+    loc_mults = np.ones(len(cand_ids), dtype=np.float32)
+    for i, f in enumerate(all_features):
+        if not f.get('in_india', False):
+            loc_mults[i] = 0.80 if f.get('willing_to_relocate', False) else 0.50
     honeypot_by_cid = {cand_ids[i]: bool(hp[i]) for i in range(len(cand_ids))}
 
     gold, corrected = build_gold(honeypot_by_cid)
@@ -151,8 +160,8 @@ def main():
         from src.ltr import load_ltr_model, load_lgb_model, ensemble_predict
         xgb = load_ltr_model(str(ARTS / 'ltr_model.json'))
         lgb = load_lgb_model(str(ARTS / 'lgb_model.txt'))
-        scores = ensemble_predict(xgb, lgb, X) * beh
-        label = "LTR ensemble (current production model)"
+        scores = ensemble_predict(xgb, lgb, X) * beh * loc_mults
+        label = "LTR ensemble x behavioral x location (production gates)"
     scores = scores.copy()
     scores[hp] = -np.inf
     global_rank = {cand_ids[i]: r + 1 for r, i in enumerate(np.argsort(scores)[::-1])}

@@ -328,13 +328,61 @@ def main():
     consensus_labels = {}
     soft_labels = {}
     consensus_dist = Counter()
+    rescued = 0
 
     for i in range(n):
         soft, hard = compute_consensus(all_lf_outputs[i], lf_weights)
         cid = candidate_ids[i]
+        f = all_features[i]
+
+        # ---- Demonstrated-work rescue (the Hidden Workers fix) ----------------
+        # The semantic & lexical LFs score by buzzword/embedding overlap, so a
+        # candidate who PROVABLY shipped/owned domain work but describes it
+        # plainly (no "RAG"/"Pinecone") gets unfairly dragged down. The JD is
+        # explicit that demonstrated work outranks keyword density ("we care that
+        # you've handled embedding drift... not the specific tech"). So provable
+        # domain work sets a tier FLOOR that the surface LFs cannot pull below.
+        # Honeypots / non-tech / services / research-only are NOT rescued.
+        disqualified = (honeypot_flags[i] or f.get('is_fundamentally_nontech')
+                        or f.get('services_only') or f.get('cv_speech_primary')
+                        or f.get('research_only'))
+        if not disqualified:
+            shipped = f.get('shipped_domain', False)
+            eval_eff = f.get('eval_ownership', False) or f.get('has_eval_fw', False)
+            domain = f.get('domain_count', 0)
+            eval_depth = f.get('eval_depth', 0)
+            prod_co = f.get('product_company_months', 0)
+            pre_llm = f.get('pre_llm_ml_months', 0)
+            has_prod = f.get('has_prod_deploy', False)
+            domain_depth = (f.get('ranking_depth', 0) + f.get('retrieval_depth', 0)
+                            + f.get('recsys_depth', 0))
+            # Shipped a domain system + eval + product-co tenure -> floor tier 5
+            if shipped and eval_eff and domain >= 3 and prod_co >= 24:
+                new = max(hard, 5)
+            # PLAIN-LANGUAGE shipped (the Hidden Tier-5 fix): deep demonstrated domain
+            # work described WITHOUT the "shipped/launched" verb (e.g. "Built a
+            # recommendation system serving 10M users", "owns the eval harness"). The
+            # shipped_domain regex misses these, so genuine tier-5s were capped at 4
+            # and the LTR learned to bury them (#64-127 vs gold tier-5). Gated hard
+            # on domain breadth+depth+tenure+pre-LLM so keyword-stuffed traps (which
+            # have domain_count~0) cannot pass. Validated on the independent gold set.
+            elif (eval_eff and has_prod and domain >= 4 and domain_depth >= 3
+                  and prod_co >= 36 and pre_llm >= 24):
+                new = max(hard, 5)
+            # Deep eval + broad domain at a product co (plain-language strong) -> floor 4
+            elif domain >= 4 and eval_depth >= 3 and eval_eff and prod_co >= 24:
+                new = max(hard, 4)
+            else:
+                new = hard
+            if new != hard:
+                rescued += 1
+                hard = new
+
         consensus_labels[cid] = hard
-        soft_labels[cid] = round(float(soft), 3)
+        soft_labels[cid] = round(float(max(soft, hard - 0.5)), 3)
         consensus_dist[hard] += 1
+
+    print(f"  Demonstrated-work rescue lifted {rescued:,} plain-language candidates")
 
     print("\nConsensus label distribution:")
     for tier in sorted(consensus_dist.keys(), reverse=True):
