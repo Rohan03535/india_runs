@@ -1,0 +1,477 @@
+{
+  "CAND_0008425": {
+    "stratum": "model_top_1_30",
+    "model_rank": 19,
+    "is_honeypot": false
+  },
+  "CAND_0046526": {
+    "stratum": "location_mismatch",
+    "model_rank": 1029,
+    "is_honeypot": false
+  },
+  "CAND_0054546": {
+    "stratum": "underrank_probe_ml_india",
+    "model_rank": 343,
+    "is_honeypot": false
+  },
+  "CAND_0025971": {
+    "stratum": "location_mismatch",
+    "model_rank": 74065,
+    "is_honeypot": false
+  },
+  "CAND_0033290": {
+    "stratum": "random_calibration",
+    "model_rank": 20668,
+    "is_honeypot": false
+  },
+  "CAND_0056881": {
+    "stratum": "model_31_100",
+    "model_rank": 58,
+    "is_honeypot": false
+  },
+  "CAND_0020968": {
+    "stratum": "random_calibration",
+    "model_rank": 22824,
+    "is_honeypot": false
+  },
+  "CAND_0068811": {
+    "stratum": "model_31_100",
+    "model_rank": 77,
+    "is_honeypot": false
+  },
+  "CAND_0024620": {
+    "stratum": "location_mismatch",
+    "model_rank": 135,
+    "is_honeypot": false
+  },
+  "CAND_0048660": {
+    "stratum": "location_mismatch",
+    "model_rank": 31661,
+    "is_honeypot": false
+  },
+  "CAND_0075755": {
+    "stratum": "keyword_stuffed_trap",
+    "model_rank": 6719,
+    "is_honeypot": false
+  },
+  "CAND_0007413": {
+    "stratum": "honeypot",
+    "model_rank": 99943,
+    "is_honeypot": true
+  },
+  "CAND_0037944": {
+    "stratum": "model_31_100",
+    "model_rank": 44,
+    "is_honeypot": false
+  },
+  "CAND_0017960": {
+    "stratum": "model_top_1_30",
+    "model_rank": 17,
+    "is_honeypot": false
+  },
+  "CAND_0071939": {
+    "stratum": "underrank_probe_ml_india",
+    "model_rank": 918,
+    "is_honeypot": false
+  },
+  "CAND_0041075": {
+    "stratum": "boundary_disagreement",
+    "model_rank": 59112,
+    "is_honeypot": false
+  },
+  "CAND_0046004": {
+    "stratum": "random_calibration",
+    "model_rank": 54301,
+    "is_honeypot": false
+  },
+  "CAND_0042029": {
+    "stratum": "model_31_100",
+    "model_rank": 39,
+    "is_honeypot": false
+  },
+  "CAND_0096034": {
+    "stratum": "boundary_disagreement",
+    "model_rank": 72735,
+    "is_honeypot": false
+  },
+  "CAND_0005673": {
+    "stratum": "random_calibration",
+    "model_rank": 94334,
+    "is_honeypot": false
+  },
+  "CAND_0032358": {
+    "stratum": "keyword_stuffed_trap",
+    "model_rank": 67655,
+    "is_honeypot": false
+  },
+  "CAND_0081053": {
+    "stratum": "underrank_probe_ml_india",
+    "model_rank": 127,
+    "is_honeypot": false
+  },
+  "CAND_0071974": {
+    "stratum": "model_top_1_30",
+    "model_rank": 11,
+    "is_honeypot": false
+  },
+  "CAND_0071858": {
+    "stratum": "keyword_stuffed_trap",
+    "model_rank": 40242,
+    "is_honeypot": false
+  },
+  "CAND_0041233": {
+    "stratum": "location_mismatch",
+    "model_rank": 31692,
+    "is_honeypot": false
+  },
+  "CAND_0074159": {
+    "stratum": "boundary_disagreement",
+    "model_rank": 48967,
+    "is_honeypot": false
+  },
+  "CAND_0098389": {
+    "stratum": "keyword_stuffed_trap",
+    "model_rank": 88922,
+    "is_honeypot": false
+  },
+  "CAND_0081484": {
+    "stratum": "keyword_stuffed_trap",
+    "model_rank": 76464,
+    "is_honeypot": false
+  },
+  "CAND_0087413": {
+    "stratum": "boundary_disagreement",
+    "model_rank": 99342,
+    "is_honeypot": false
+  },
+  "CAND_0037566": {
+    "stratum": "underrank_probe_ml_india",
+    "model_rank": 113,
+    "is_honeypot": false
+  },
+  "CAND_0096142": {
+    "stratum": "model_31_100",
+    "model_rank": 33,
+    "is_honeypot": false
+  },
+  "CAND_0053734": {
+    "stratum": "honeypot",
+    "model_rank": 99975,
+    "is_honeypot": true
+  },
+  "CAND_0032973": {
+    "stratum": "random_calibration",
+    "model_rank": 1247,
+    "is_honeypot": false
+  },
+  "CAND_0040887": {
+    "stratum": "model_31_100",
+    "model_rank": 100,
+    "is_honeypot": false
+  },
+  "CAND_0057701": {
+    "stratum": "model_31_100",
+    "model_rank": 50,
+    "is_honeypot": false
+  },
+  "CAND_0046689": {
+    "stratum": "honeypot",
+    "model_rank": 99972,
+    "is_honeypot": true
+  },
+  "CAND_0071900": {
+    "stratum": "keyword_stuffed_trap",
+    "model_rank": 40344,
+    "is_honeypot": false
+  },
+  "CAND_0026647": {
+    "stratum": "random_calibration",
+    "model_rank": 2560,
+    "is_honeypot": false
+  },
+  "CAND_0065991": {
+    "stratum": "underrank_probe_ml_india",
+    "model_rank": 1576,
+    "is_honeypot": false
+  },
+  "CAND_0043860": {
+    "stratum": "underrank_probe_ml_india",
+    "model_rank": 330,
+    "is_honeypot": false
+  },
+  "CAND_0095213": {
+    "stratum": "underrank_probe_ml_india",
+    "model_rank": 2664,
+    "is_honeypot": false
+  },
+  "CAND_0088025": {
+    "stratum": "model_top_1_30",
+    "model_rank": 10,
+    "is_honeypot": false
+  },
+  "CAND_0016000": {
+    "stratum": "honeypot",
+    "model_rank": 99948,
+    "is_honeypot": true
+  },
+  "CAND_0038328": {
+    "stratum": "underrank_probe_ml_india",
+    "model_rank": 181,
+    "is_honeypot": false
+  },
+  "CAND_0097834": {
+    "stratum": "boundary_disagreement",
+    "model_rank": 6270,
+    "is_honeypot": false
+  },
+  "CAND_0078002": {
+    "stratum": "model_top_1_30",
+    "model_rank": 15,
+    "is_honeypot": false
+  },
+  "CAND_0065350": {
+    "stratum": "random_calibration",
+    "model_rank": 35340,
+    "is_honeypot": false
+  },
+  "CAND_0054892": {
+    "stratum": "boundary_disagreement",
+    "model_rank": 45606,
+    "is_honeypot": false
+  },
+  "CAND_0096209": {
+    "stratum": "random_calibration",
+    "model_rank": 469,
+    "is_honeypot": false
+  },
+  "CAND_0056028": {
+    "stratum": "boundary_disagreement",
+    "model_rank": 44519,
+    "is_honeypot": false
+  },
+  "CAND_0062958": {
+    "stratum": "keyword_stuffed_trap",
+    "model_rank": 37691,
+    "is_honeypot": false
+  },
+  "CAND_0027013": {
+    "stratum": "keyword_stuffed_trap",
+    "model_rank": 21079,
+    "is_honeypot": false
+  },
+  "CAND_0019382": {
+    "stratum": "keyword_stuffed_trap",
+    "model_rank": 80619,
+    "is_honeypot": false
+  },
+  "CAND_0096616": {
+    "stratum": "random_calibration",
+    "model_rank": 76679,
+    "is_honeypot": false
+  },
+  "CAND_0081686": {
+    "stratum": "location_mismatch",
+    "model_rank": 78,
+    "is_honeypot": false
+  },
+  "CAND_0026532": {
+    "stratum": "underrank_probe_ml_india",
+    "model_rank": 123,
+    "is_honeypot": false
+  },
+  "CAND_0010257": {
+    "stratum": "model_top_1_30",
+    "model_rank": 20,
+    "is_honeypot": false
+  },
+  "CAND_0006557": {
+    "stratum": "model_31_100",
+    "model_rank": 87,
+    "is_honeypot": false
+  },
+  "CAND_0018613": {
+    "stratum": "boundary_disagreement",
+    "model_rank": 81403,
+    "is_honeypot": false
+  },
+  "CAND_0061339": {
+    "stratum": "model_top_1_30",
+    "model_rank": 18,
+    "is_honeypot": false
+  },
+  "CAND_0007052": {
+    "stratum": "underrank_probe_ml_india",
+    "model_rank": 924,
+    "is_honeypot": false
+  },
+  "CAND_0058407": {
+    "stratum": "random_calibration",
+    "model_rank": 8180,
+    "is_honeypot": false
+  },
+  "CAND_0068903": {
+    "stratum": "keyword_stuffed_trap",
+    "model_rank": 88601,
+    "is_honeypot": false
+  },
+  "CAND_0094335": {
+    "stratum": "random_calibration",
+    "model_rank": 60575,
+    "is_honeypot": false
+  },
+  "CAND_0041611": {
+    "stratum": "location_mismatch",
+    "model_rank": 158,
+    "is_honeypot": false
+  },
+  "CAND_0092565": {
+    "stratum": "random_calibration",
+    "model_rank": 24067,
+    "is_honeypot": false
+  },
+  "CAND_0058688": {
+    "stratum": "location_mismatch",
+    "model_rank": 97,
+    "is_honeypot": false
+  },
+  "CAND_0074225": {
+    "stratum": "model_top_1_30",
+    "model_rank": 21,
+    "is_honeypot": false
+  },
+  "CAND_0054256": {
+    "stratum": "random_calibration",
+    "model_rank": 46209,
+    "is_honeypot": false
+  },
+  "CAND_0016163": {
+    "stratum": "underrank_probe_ml_india",
+    "model_rank": 129,
+    "is_honeypot": false
+  },
+  "CAND_0044855": {
+    "stratum": "model_31_100",
+    "model_rank": 91,
+    "is_honeypot": false
+  },
+  "CAND_0066405": {
+    "stratum": "honeypot",
+    "model_rank": 99990,
+    "is_honeypot": true
+  },
+  "CAND_0006850": {
+    "stratum": "underrank_probe_ml_india",
+    "model_rank": 376,
+    "is_honeypot": false
+  },
+  "CAND_0067403": {
+    "stratum": "underrank_probe_ml_india",
+    "model_rank": 365,
+    "is_honeypot": false
+  },
+  "CAND_0091083": {
+    "stratum": "keyword_stuffed_trap",
+    "model_rank": 37901,
+    "is_honeypot": false
+  },
+  "CAND_0044262": {
+    "stratum": "underrank_probe_ml_india",
+    "model_rank": 288,
+    "is_honeypot": false
+  },
+  "CAND_0091416": {
+    "stratum": "keyword_stuffed_trap",
+    "model_rank": 40137,
+    "is_honeypot": false
+  },
+  "CAND_0065787": {
+    "stratum": "honeypot",
+    "model_rank": 99989,
+    "is_honeypot": true
+  },
+  "CAND_0091612": {
+    "stratum": "random_calibration",
+    "model_rank": 21527,
+    "is_honeypot": false
+  },
+  "CAND_0050395": {
+    "stratum": "keyword_stuffed_trap",
+    "model_rank": 49993,
+    "is_honeypot": false
+  },
+  "CAND_0030031": {
+    "stratum": "model_top_1_30",
+    "model_rank": 14,
+    "is_honeypot": false
+  },
+  "CAND_0000287": {
+    "stratum": "random_calibration",
+    "model_rank": 99736,
+    "is_honeypot": false
+  },
+  "CAND_0051134": {
+    "stratum": "random_calibration",
+    "model_rank": 49267,
+    "is_honeypot": false
+  },
+  "CAND_0079284": {
+    "stratum": "model_top_1_30",
+    "model_rank": 23,
+    "is_honeypot": false
+  },
+  "CAND_0029512": {
+    "stratum": "random_calibration",
+    "model_rank": 29743,
+    "is_honeypot": false
+  },
+  "CAND_0026855": {
+    "stratum": "underrank_probe_ml_india",
+    "model_rank": 1523,
+    "is_honeypot": false
+  },
+  "CAND_0093270": {
+    "stratum": "boundary_disagreement",
+    "model_rank": 53095,
+    "is_honeypot": false
+  },
+  "CAND_0062413": {
+    "stratum": "underrank_probe_ml_india",
+    "model_rank": 318,
+    "is_honeypot": false
+  },
+  "CAND_0055676": {
+    "stratum": "random_calibration",
+    "model_rank": 44865,
+    "is_honeypot": false
+  },
+  "CAND_0093912": {
+    "stratum": "model_31_100",
+    "model_rank": 70,
+    "is_honeypot": false
+  },
+  "CAND_0083861": {
+    "stratum": "random_calibration",
+    "model_rank": 85937,
+    "is_honeypot": false
+  },
+  "CAND_0099725": {
+    "stratum": "random_calibration",
+    "model_rank": 10826,
+    "is_honeypot": false
+  },
+  "CAND_0067455": {
+    "stratum": "boundary_disagreement",
+    "model_rank": 33297,
+    "is_honeypot": false
+  },
+  "CAND_0064581": {
+    "stratum": "keyword_stuffed_trap",
+    "model_rank": 16833,
+    "is_honeypot": false
+  },
+  "CAND_0018605": {
+    "stratum": "random_calibration",
+    "model_rank": 81433,
+    "is_honeypot": false
+  }
+}
