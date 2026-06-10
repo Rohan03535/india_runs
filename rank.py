@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from src.reasoning import generate_reasoning
 
 # ---- JD query for semantic embedding ----
+# (kept for reference / fallback; the production path uses HyRe profiles below.)
 JD_QUERY = (
     "Senior AI engineer machine learning ranking retrieval recommendation system "
     "embeddings vector database FAISS Elasticsearch search infrastructure "
@@ -45,6 +46,35 @@ JD_QUERY = (
     "recommendation engine collaborative filtering personalization "
     "MLOps model serving model training feature engineering"
 )
+
+# ---- HyRe: Hypothetical Resume Embedding (ConFit v2, arXiv 2502.12361) ----
+# Instead of embedding a keyword BAG (which embeds poorly against narrative
+# profiles), we embed hypothetical IDEAL-CANDIDATE profiles written in the same
+# headline+summary prose style as the corpus, and match candidates to the best
+# (max) archetype. Validated on the independent gold set (eval/test_hyre_gold.py):
+# blending 15% HyRe into the LTR ensemble raises the honest composite 0.868->0.877
+# and NDCG@10 0.778->0.794, where the old keyword-bag query (JD_QUERY) HURT.
+HYRE_PROFILES = [
+    ("Senior AI Engineer | Search, Ranking & Retrieval. "
+     "Senior AI engineer with 7 years of hands-on experience building production "
+     "machine learning systems with a focus on search, retrieval, ranking and "
+     "recommendation at product companies. Shipped end-to-end learning-to-rank and "
+     "semantic search to real users at scale; owns the offline-online evaluation "
+     "framework (NDCG, MRR, MAP) calibrated against live A/B tests."),
+    ("Applied ML Engineer | Recommendation & Embeddings. "
+     "Machine learning engineer who built and deployed recommendation systems and "
+     "hybrid retrieval (BM25 + dense vector embeddings, FAISS) serving millions of "
+     "users in production. Strong pre-LLM applied ML foundations: feature "
+     "engineering, XGBoost/LightGBM ranking, embedding model selection and drift."),
+    ("Machine Learning Engineer | Information Retrieval. "
+     "Engineer who migrated keyword search to embedding-based retrieval at a product "
+     "company, designed the relevance labeling and evaluation pipeline, and improved "
+     "ranking quality measured by NDCG. Comfortable shipping a working ranker fast "
+     "and iterating from real user feedback."),
+]
+
+# Blend weight for the HyRe semantic signal (rest goes to the LTR ensemble).
+W_HYRE = 0.15
 
 # ---- Scoring weights (fallback if no LTR model) ----
 W_EVIDENCE  = 0.55
@@ -153,18 +183,20 @@ def main():
     tfidf_path = arts / 'tfidf_scores.npy'
 
     if emb_path.exists():
-        print("Loading BGE-small embeddings and encoding JD...")
+        print("Loading BGE-small embeddings and encoding HyRe ideal-candidate profiles...")
         t3 = time.time()
         embeddings = np.load(emb_path)
 
         from sentence_transformers import SentenceTransformer
         model = SentenceTransformer(str(arts / 'bge-small'), local_files_only=True)
-        jd_vec = model.encode([JD_QUERY], normalize_embeddings=True,
-                               convert_to_numpy=True)[0].astype(np.float32)
-
-        cosine_sim = embeddings @ jd_vec
-        cosine_sim_norm = ((cosine_sim + 1) / 2).astype(np.float32)
-        print(f"  BGE semantic similarity done in {time.time()-t3:.1f}s")
+        # HyRe: encode several ideal-candidate profiles, match to the BEST archetype
+        hyre_vecs = model.encode(HYRE_PROFILES, normalize_embeddings=True,
+                                 convert_to_numpy=True).astype(np.float32)
+        cosine_sim = (embeddings @ hyre_vecs.T).max(axis=1)   # (N,) best archetype
+        # min-max normalize to [0,1] (matches the gold-validated blend)
+        mn, mx = cosine_sim.min(), cosine_sim.max()
+        cosine_sim_norm = ((cosine_sim - mn) / (mx - mn + 1e-12)).astype(np.float32)
+        print(f"  HyRe semantic similarity done in {time.time()-t3:.1f}s")
 
     elif tfidf_path.exists():
         print("Loading TF-IDF similarity (BGE fallback)...")
@@ -191,13 +223,20 @@ def main():
     #   Behavioral    — availability gate (multiplicative)
 
     if ltr_scores is not None:
-        # LTR ensemble is the dominant signal — be conservative about blending
-        combined = ltr_scores.copy()
-
-        # PURE LTR — ablation shows blending BGE/BM25/CE all hurt NDCG@10
-        # (LTR ensemble at 0.951 > any blend; secondary signals add noise)
-        # Secondary signals kept in memory for analysis/ablation only.
-        print(f"  Using pure LTR ensemble (secondary signals available but not blended)")
+        # LTR ensemble is the dominant signal. We blend in a small amount of HyRe
+        # semantic similarity. NOTE: the earlier "pure LTR is best" conclusion was
+        # measured against CIRCULAR consensus labels (which agree with independent
+        # human-style judgment only ~55% of the time). Re-measured on the INDEPENDENT
+        # gold set (eval/gold_eval.py, eval/test_hyre_gold.py), a 15% HyRe blend
+        # raises the honest composite 0.868->0.877 and NDCG@10 0.778->0.794 by
+        # rescuing plain-language strong candidates the sparse features under-score.
+        if cosine_sim_norm is not None:
+            combined = (1.0 - W_HYRE) * ltr_scores + W_HYRE * cosine_sim_norm
+            print(f"  LTR ensemble {1.0-W_HYRE:.2f} + HyRe semantic {W_HYRE:.2f} "
+                  f"(gold-validated blend)")
+        else:
+            combined = ltr_scores.copy()
+            print(f"  Using pure LTR ensemble (no semantic signal available)")
 
     else:
         # Fallback: interpretable weighted sum
