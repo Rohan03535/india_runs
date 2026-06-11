@@ -73,12 +73,15 @@ HYRE_PROFILES = [
      "and iterating from real user feedback."),
 ]
 
-# Blend weight for the HyRe semantic signal (rest goes to the LTR ensemble).
-# After fixing the demonstrated-work labels + retraining, the LTR alone reaches
-# gold composite 0.884; a light 10% HyRe blend is within noise on composite
-# (0.883) but lifts full-spectrum Spearman (+0.894 -> ~0.92) and hedges against
-# the hidden set's plain-language candidates our structured features may miss.
-W_HYRE = 0.10
+# Secondary-signal blend weights. Both 0: on the 188-candidate INDEPENDENT gold
+# set, blending HyRe (-0.016) or the cross-encoder (-0.020) NET HURTS the honest
+# composite vs the calibrated LTR ensemble alone (0.907). We ship pure LTR x gates
+# and keep these wired (>0 enables them) only for the demo / ablation table.
+W_HYRE = 0.0
+W_CE = 0.0
+# Listwise sliding-window rerank was validated only on circular/rules labels;
+# on the independent gold set it does not help, so it is off for the contest.
+USE_LISTWISE = False
 
 # ---- Scoring weights (fallback if no LTR model) ----
 W_EVIDENCE  = 0.55
@@ -254,38 +257,29 @@ def main():
     #   Behavioral    — availability gate (multiplicative)
 
     if ltr_scores is not None:
-        # LTR ensemble is the dominant signal. We blend in a small amount of HyRe
-        # semantic similarity. NOTE: the earlier "pure LTR is best" conclusion was
-        # measured against CIRCULAR consensus labels (which agree with independent
-        # human-style judgment only ~55% of the time). Re-measured on the INDEPENDENT
-        # gold set (eval/gold_eval.py, eval/test_hyre_gold.py), a 15% HyRe blend
-        # raises the honest composite 0.868->0.877 and NDCG@10 0.778->0.794 by
-        # rescuing plain-language strong candidates the sparse features under-score.
-        if cosine_sim_norm is not None:
+        # ---- We ship PURE LTR ensemble (× the gates below). ----
+        # HONEST FINDING (eval/gold_eval.py on the 188-candidate independent gold set):
+        # after the demonstrated-work relabel + retrain made the LTR well-calibrated,
+        # blending HyRe semantic OR the cross-encoder NET HURTS on truth:
+        #     pure LTR x gates ............. composite 0.907  NDCG@10 0.887
+        #     + 10% HyRe ................... composite 0.891  NDCG@10 0.855
+        #     + 10% HyRe + 20% CE .......... composite 0.871  NDCG@10 0.853
+        # Earlier (smaller/circular-label) tests had suggested they helped; on the
+        # larger honest set they only dilute a strong model. We do NOT ship signals
+        # that don't help on truth. (HyRe + CE remain wired for the demo/ablation and
+        # the general-JD path; W_HYRE/W_CE below gate them — both 0 for the contest.)
+        combined = ltr_scores.copy()
+        if W_HYRE > 0 and cosine_sim_norm is not None:
             combined = (1.0 - W_HYRE) * ltr_scores + W_HYRE * cosine_sim_norm
-            print(f"  LTR ensemble {1.0-W_HYRE:.2f} + HyRe semantic {W_HYRE:.2f} "
-                  f"(gold-validated blend)")
-        else:
-            combined = ltr_scores.copy()
-            print(f"  Using pure LTR ensemble (no semantic signal available)")
-
-        # Cross-encoder rerank stage (ConFit-v3 style): for the top-K candidates the
-        # CE scored offline, blend its relevance judgment in lightly. Re-validated on
-        # the INDEPENDENT gold set: a 20% blend (where scored) improves rank
-        # correlation (Spearman +0.898 -> +0.92) at neutral composite; >=50% hurts.
-        if ce_scores is not None and (ce_scores > 0).any():
+        if W_CE > 0 and ce_scores is not None and (ce_scores > 0).any():
             ce_mask = ce_scores > 0
-            ce_vals = ce_scores[ce_mask]
-            mn, mx = ce_vals.min(), ce_vals.max()
-            if mx > mn:
+            v = ce_scores[ce_mask]
+            if v.max() > v.min():
                 ce_norm = np.zeros_like(combined)
-                ce_norm[ce_mask] = (ce_scores[ce_mask] - mn) / (mx - mn)
-                W_CE = 0.20
-                combined = np.where(ce_mask,
-                                    (1.0 - W_CE) * combined + W_CE * ce_norm,
-                                    combined)
-                print(f"  Cross-encoder rerank: {int(ce_mask.sum()):,} top candidates "
-                      f"blended at {W_CE:.0%}")
+                ce_norm[ce_mask] = (ce_scores[ce_mask] - v.min()) / (v.max() - v.min())
+                combined = np.where(ce_mask, (1.0 - W_CE) * combined + W_CE * ce_norm, combined)
+        print(f"  Scoring: pure LTR ensemble (HyRe W={W_HYRE}, CE W={W_CE}; "
+              f"0 = gold-validated best)")
 
     else:
         # Fallback: interpretable weighted sum
@@ -367,7 +361,7 @@ def main():
     #     pointwise order if the pairwise model isn't present.            #
     # ------------------------------------------------------------------ #
     pairwise_path = arts / 'pairwise_model.json'
-    if pairwise_path.exists() and ltr_scores is not None and len(ranked_indices) >= args.top_k:
+    if USE_LISTWISE and pairwise_path.exists() and ltr_scores is not None and len(ranked_indices) >= args.top_k:
         try:
             from src.listwise_rerank import load_pairwise_model, sliding_window_rerank
             pw_model = load_pairwise_model(str(pairwise_path))
