@@ -107,6 +107,10 @@ def build_gold(honeypot_by_cid):
     gpath = GOLD / 'labels_gold.json'
     if gpath.exists():
         gold.update({k: int(v) for k, v in json.load(open(gpath)).items()})
+    # submission-audit expansion batch (52 more, incl. our top-100 + gate-penalised)
+    apath = GOLD / 'labels_gold_audit.json'
+    if apath.exists():
+        gold.update({k: int(v) for k, v in json.load(open(apath)).items()})
     # prior human-labeled 41 (don't overwrite the independent ones)
     sheet = Path('./human_eval/label_sheet.csv')
     if sheet.exists():
