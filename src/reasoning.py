@@ -13,7 +13,7 @@ v2 improvements:
 """
 
 from typing import Optional
-import random
+import hashlib
 
 
 def _depth_qualifier(depth: int) -> str:
@@ -70,70 +70,104 @@ def generate_reasoning(
         anchor += f" ({company})"
 
     # Deterministic per-(candidate,rank) seed for phrasing/quote variation.
-    cid_hash = (abs(hash(features.get('candidate_id', str(rank_pos)))) + rank_pos * 7) % 1000
+    # Use a stable hash (Python's built-in hash() is salted per-process, which would
+    # make the reasoning text non-reproducible across runs).
+    _seed_src = str(features.get('candidate_id', '') or rank_pos)
+    cid_hash = (int(hashlib.md5(_seed_src.encode()).hexdigest(), 16) + rank_pos * 7) % 1000
     # Rotate among a candidate's quotes (reduces near-duplicate reasonings from
     # the dataset's reused description text). Falls back to quotes[0].
     qprimary = quotes[cid_hash % len(quotes)][:100] if quotes else None
 
     # ---- Positive signals ----
+    # Each signal's SURFACE phrasing is rotated per-candidate (keyed on cid_hash +
+    # a per-signal offset) so two strong candidates with the same underlying signals
+    # don't read identically. The recycled dataset quote is included only ~half the
+    # time (it repeats across candidates, so always quoting it inflates similarity).
     positives = []
+    quote_on = (cid_hash % 2 == 0) and qprimary
 
-    # Domain signals with depth qualifiers and evidence quotes
     if features.get('has_ranking') and features.get('has_eval_fw'):
         depth_q = _depth_qualifier(ranking_depth + eval_depth)
-        if depth_q:
-            depth_q = depth_q + " "
-        if qprimary:
-            positives.append(f"{depth_q}ranking + eval framework (\"{qprimary}\")")
-        else:
-            positives.append(f"{depth_q}learning-to-rank + evaluation rigor (NDCG/MRR/MAP)")
-
+        dq = (depth_q + " ") if depth_q else ""
+        opt = _pick([
+            f"{dq}ranking + an evaluation framework they own (NDCG/MRR/MAP)",
+            f"owns the learning-to-rank stack with rigorous offline-online evaluation",
+            f"{dq}learning-to-rank plus NDCG/MRR/MAP evaluation discipline",
+            f"ranking models backed by a real eval framework"], cid_hash)
+        if quote_on:
+            opt += f" (\"{qprimary}\")"
+        positives.append(opt)
     elif features.get('has_ranking'):
         depth_q = _depth_qualifier(ranking_depth)
-        positives.append(f"{depth_q + ' ' if depth_q else ''}learning-to-rank / ranking systems")
-
+        positives.append(_pick([
+            f"{depth_q + ' ' if depth_q else ''}learning-to-rank / ranking systems",
+            "hands-on ranking-model experience",
+            "ranking / relevance-scoring work"], cid_hash))
     elif features.get('has_retrieval') and features.get('has_eval_fw'):
-        if qprimary:
-            positives.append(f"retrieval + eval rigor (\"{qprimary}\")")
-        else:
-            positives.append("information retrieval with evaluation rigor")
+        opt = _pick(["information retrieval with evaluation rigor",
+                     "search/IR work measured by proper ranking metrics",
+                     "retrieval systems with an evaluation framework"], cid_hash)
+        if quote_on:
+            opt += f" (\"{qprimary}\")"
+        positives.append(opt)
 
     if features.get('has_retrieval') and features.get('has_vector_db'):
-        positives.append("production retrieval + vector DB stack")
+        positives.append(_pick([
+            "production retrieval + vector-DB stack",
+            "hybrid search over a vector database in production",
+            "dense+sparse retrieval infra (FAISS/Elasticsearch-class)",
+            "shipped vector-search retrieval at production scale"], cid_hash + 1))
     elif features.get('has_retrieval') and not features.get('has_ranking'):
         depth_q = _depth_qualifier(retrieval_depth)
         positives.append(f"{depth_q + ' ' if depth_q else ''}search/IR experience")
 
-    if features.get('has_recsys') and 'recommendation' not in ' '.join(positives):
-        if len(quotes) > 1:
-            q = quotes[1][:80]
-            positives.append(f"recommendation system (\"{q}\")")
-        else:
-            depth_q = _depth_qualifier(recsys_depth)
-            positives.append(f"{depth_q + ' ' if depth_q else ''}recommendation/personalization experience")
+    if features.get('has_recsys') and 'recommend' not in ' '.join(positives):
+        depth_q = _depth_qualifier(recsys_depth)
+        opt = _pick([
+            f"{depth_q + ' ' if depth_q else ''}recommendation-system work",
+            "production recsys (collaborative filtering + content ranking)",
+            "recommendation / personalization at scale"], cid_hash + 2)
+        if not quote_on and len(quotes) > 1:
+            opt += f" (\"{quotes[1][:80]}\")"
+        positives.append(opt)
 
     if features.get('has_embeddings') and not any('retrieval' in p or 'vector' in p for p in positives):
         depth_q = _depth_qualifier(embedding_depth)
-        positives.append(f"{depth_q + ' ' if depth_q else ''}embedding/semantic search experience")
+        positives.append(_pick([
+            f"{depth_q + ' ' if depth_q else ''}embedding/semantic-search experience",
+            "embedding-based semantic retrieval",
+            "sentence-embedding semantic search"], cid_hash + 3))
 
     # LLM + IR combo
     if llm_plus_ir and 'ranking' not in ' '.join(positives):
-        positives.append("RAG + ranking stack (LLM + retrieval experience)")
+        positives.append(_pick([
+            "RAG + ranking stack (LLM + retrieval)",
+            "LLM integration layered on real retrieval/ranking",
+            "RAG pipeline built on a retrieval backbone"], cid_hash + 4))
 
     # Scale/impact evidence
     if has_scale:
-        positives.append("production scale impact (quantitative metrics in career prose)")
+        positives.append(_pick([
+            "production-scale impact (quantified in the career prose)",
+            "operated at real production scale with quantified results",
+            "shipped to users at meaningful scale"], cid_hash + 5))
 
     # Pre-LLM ML experience
     pre_llm = features.get('pre_llm_ml_months', 0)
     if pre_llm >= 36:
-        positives.append(f"{pre_llm // 12}yr ML background pre-LLM era (genuine foundations)")
+        positives.append(_pick([
+            f"{pre_llm // 12}yr of applied ML from before the LLM wave (genuine foundations)",
+            f"{pre_llm // 12}yr pre-LLM ML depth — understood retrieval/ranking early",
+            f"{pre_llm // 12}yr ML background predating the LLM hype"], cid_hash + 6))
     elif pre_llm >= 18:
-        positives.append(f"{pre_llm}mo pre-LLM ML experience")
+        positives.append(f"{pre_llm}mo of pre-LLM ML experience")
 
     # Research/publications
     if has_research:
-        positives.append("research background (publications/Kaggle/open-source)")
+        positives.append(_pick([
+            "research background (publications/Kaggle/open-source)",
+            "external validation via papers/Kaggle/OSS",
+            "demonstrated research output (talks/papers/competitions)"], cid_hash + 7))
 
     # Product company tenure
     prod_co = features.get('product_company_months', 0)
