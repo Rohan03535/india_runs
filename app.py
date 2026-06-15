@@ -36,6 +36,7 @@ from src.trajectory import compute_trajectory_score
 from src.reasoning import generate_reasoning
 from src.jd_spec import parse_jd
 from src.authenticity import compute_authenticity
+from src.fit_report import build_fit_report, render_card
 
 ARTIFACTS = Path('./artifacts')
 _emb_model = _ltr_model = _lgb_model = None
@@ -105,7 +106,7 @@ def rank_candidates(jd_text: str, jsonl_text: str):
         all_feats, prose, cids = [], [], []
         ev = np.zeros(n); beh = np.zeros(n); hpf = np.zeros(n, bool)
         co = np.zeros(n); tr = np.zeros(n); loc = np.ones(n); auth = np.ones(n)
-        auth_flags = [[] for _ in range(n)]
+        auth_flags = [[] for _ in range(n)]; auth_objs = [None] * n
         for i, c in enumerate(candidates):
             f = extract_features(c)
             all_feats.append(f)
@@ -118,7 +119,7 @@ def rank_candidates(jd_text: str, jsonl_text: str):
                                         f.get('willing_to_relocate', False),
                                         f.get('in_target_city', False))
             a = compute_authenticity(c, f)
-            auth[i] = a['authenticity_penalty']; auth_flags[i] = a['flags']
+            auth[i] = a['authenticity_penalty']; auth_flags[i] = a['flags']; auth_objs[i] = a
             prose.append(_cand_text(c)); cids.append(c['candidate_id'])
 
         # LTR ensemble
@@ -140,7 +141,9 @@ def rank_candidates(jd_text: str, jsonl_text: str):
             mn, mx = cos.min(), cos.max()
             hyre_n = (cos - mn) / (mx - mn) if mx > mn else np.full(n, 0.5)
 
-        base = (0.9 * ltr_n + 0.1 * hyre_n) if ltr_n is not None else (0.6 * ev + 0.4 * hyre_n)
+        # Pure LTR x gates — matches the shipped rank.py (HyRe/CE were validated to
+        # HURT on the honest gold set, so we don't blend them here either).
+        base = ltr_n if ltr_n is not None else (0.7 * ev + 0.3 * hyre_n)
         combined = base * beh * loc * auth
         combined[hpf] = 0.0
 
@@ -154,7 +157,12 @@ def rank_candidates(jd_text: str, jsonl_text: str):
                 reason += f" ⚠ Authenticity: {auth_flags[idx][0]}."
             rows.append({'candidate_id': cids[idx], 'rank': rk,
                          'score': round(float(combined[idx]), 4), 'reasoning': reason})
-            if rk <= 15:
+            if rk <= 5:
+                # full recruiter scorecard for the shortlist
+                rep = build_fit_report(candidates[idx], f, spec, float(beh[idx]),
+                                       auth_objs[idx], rk)
+                cards.append(render_card(rep) + f"\n\n_Score {combined[idx]:.3f} · {reason}_")
+            elif rk <= 15:
                 flag = ('🚩 honeypot' if hpf[idx] else
                         '🕵 unsupported claims' if auth[idx] < 0.8 else
                         '🌍 location' if loc[idx] < 1 else '✓')
@@ -166,9 +174,10 @@ def rank_candidates(jd_text: str, jsonl_text: str):
         w = csv.DictWriter(out, fieldnames=['candidate_id', 'rank', 'score', 'reasoning'])
         w.writeheader(); w.writerows(rows)
         status = (f"✅ Ranked {n} candidates for: {spec.role_title} | "
-                  f"signals: LTR ensemble + HyRe + behavioral + location | "
+                  f"signals: LTR ensemble × behavioral × location × authenticity gates | "
                   f"{int(hpf.sum())} honeypots filtered, "
-                  f"{int((loc<1).sum())} location-penalised")
+                  f"{int((loc<1).sum())} location-penalised, "
+                  f"{int((auth<0.8).sum())} flagged for unsupported claims")
         return status, out.getvalue(), "\n\n".join(cards)
     except Exception as e:
         import traceback
