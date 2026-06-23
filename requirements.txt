@@ -1,11 +1,11 @@
-sentence-transformers>=3.0.0
+# Core dependencies — ALL that pipeline.py + rank.py + validate_submission.py need.
+# Reproduction is feature-only: no torch, no transformers, no GPU, no network.
 numpy>=1.26.0
-rank-bm25>=0.2.2
-tqdm>=4.66.0
+scipy>=1.11.0
 scikit-learn>=1.5.0
 xgboost>=2.0.0
 lightgbm>=4.0.0
-shap>=0.45.0
-transformers>=4.44.0
-torch>=2.3.0
-gradio>=4.44.0
+tqdm>=4.66.0
+
+# Optional extras (interactive demo + ablation only — NOT needed to reproduce the
+# submission CSV). Install separately: pip install -r requirements-demo.txt

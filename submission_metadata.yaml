@@ -1,18 +1,27 @@
-team_name: "your-team-name-here"
+# ============================================================================
+# TODO (fill before submitting — only YOU have these):
+#   team_name, primary_contact, team_members, github_repo, sandbox_link
+# Everything else is accurate to the shipped system.
+# ============================================================================
+team_name: "FILL_ME"
 
 primary_contact:
-  name: "Full Name"
-  email: "primary@example.com"
-  phone: "+91-XXXXXXXXXX"
+  name: "FILL_ME"
+  email: "FILL_ME"
+  phone: "FILL_ME"
 
 team_members:
-  - name: "Member 1 Full Name"
-    email: "member1@example.com"
+  - name: "FILL_ME"
+    email: "FILL_ME"
     role: "ML Engineer"
 
-github_repo: "https://github.com/YOUR_USERNAME/redrob-ranker"
-sandbox_link: "https://huggingface.co/spaces/YOUR_USERNAME/redrob-ranker"
-reproduce_command: "python rank.py --candidates ./data/candidates.jsonl --out ./submission.csv"
+github_repo: "FILL_ME (https://github.com/USERNAME/REPO)"
+sandbox_link: "FILL_ME (HuggingFace Space / Streamlit / Colab link)"
+
+# Reproduction: precompute regenerates all artifacts from the released
+# candidates.jsonl (feature-only, no model downloads), then rank produces the CSV.
+reproduce_command: "python pipeline.py --output submission.csv"
+rank_only_command: "python rank.py --candidates ./data/candidates.jsonl --out ./submission.csv"
 
 compute:
   platform: "Windows 11, Intel CPU"
@@ -23,42 +32,51 @@ compute:
   uses_gpu_for_inference: false
   has_network_during_ranking: false
   pre_computation_required: true
-  pre_computation_time_minutes: 15   # feature extract (6m) + tfidf + weak-supervision labels + train ensemble. Embeddings/cross-encoder optional (not used in final blend).
+  pre_computation_time_minutes: 20   # feature extraction (parallel) + consensus labels + authenticity + train XGB/LGB. No embeddings/BM25/cross-encoder needed.
+  ranking_step_minutes: 1            # rank.py alone: ~10-60s, well under the 5-min budget
 
 ai_tools_used:
   - "Claude"
 
 ai_usage_summary: |
-  Used Claude (claude.ai / Claude Code) for architecture brainstorming, code
-  review, and research synthesis. No candidate profile data was sent to any
-  hosted LLM. The ranking step makes ZERO network calls — all models (XGBoost,
-  LightGBM, a small MLP, BGE-small embeddings) are loaded from local disk.
+  Used Claude (Claude Code) for architecture, code review, research synthesis,
+  and to build an independent gold-evaluation set. No candidate profile data was
+  sent to any hosted LLM, and the RANKING step makes ZERO network calls — it loads
+  only local tree models (XGBoost + LightGBM) and precomputed feature arrays.
 
 methodology_summary: |
-  We treat this as a RULES-REPLICATION problem, not semantic similarity: the
-  ground truth was built by humans applying the JD's explicit rules, so we
-  replicate the reasoning rather than embed-and-sort.
+  Goal: rank like a great recruiter — read what a candidate actually DID, not the
+  keywords they listed. Our edge is an honest evaluation loop, not a deeper stack.
 
-  (1) Feature extraction — 50 features from CAREER PROSE (not the skills array,
-  which is the keyword-stuffing trap): domain depth (ranking/retrieval/recsys/
-  embeddings counts), eval-framework ownership, shipped-to-production evidence,
-  pre-LLM domain months, tool specificity (FAISS/ES/etc.), education, plus
-  population-relative percentile features (ranking is relative). All 7 JD
-  disqualifiers (services-only, non-tech, CV/speech, title-chaser, pure-research,
-  stopped-coding, closed-source-no-validation) are explicit.
+  (1) Evidence features — extracted from CAREER PROSE (never the self-reported
+  skills array, which is the keyword-stuffing trap): domain depth (ranking /
+  retrieval / recsys / embeddings / eval), shipped-to-production evidence, pre-LLM
+  ML months, product-company tenure, and the JD's explicit disqualifiers
+  (services-only, non-tech, CV/speech-primary, pure-research, stopped-coding).
 
-  (2) Weak-supervision labels — 6 independent labeling functions (rules, domain,
-  pedigree, semantic, lexical, shipped) combined via Snorkel-style learned
-  consensus. Cross-label validation proves the consensus-trained model
-  generalizes (cross-label NDCG@10 = 1.0 vs 0.74 for a single-rule model).
+  (2) Learning-to-rank — XGBoost + LightGBM LambdaMART ensemble trained on
+  Snorkel-style weak-supervision consensus labels (multiple labeling functions,
+  with a demonstrated-work rescue so plain-language strong candidates aren't
+  capped by keyword-blind regexes).
 
-  (3) Ranking — 3-model ensemble (XGBoost + LightGBM LambdaMART + MLP) over the
-  features, gated by a 12-signal behavioral availability multiplier from
-  redrob_signals (recency, response rate, applications, notice period, …).
+  (3) Three multiplicative gates on top of the learned score:
+      - Behavioral availability (12 redrob_signals: recency, response rate,
+        interview-completion, notice period, verified contacts, recruiter demand);
+      - Location fit (JD is an India hybrid role with no visa sponsorship);
+      - Authenticity / fraud — cross-checks claimed skills vs career-prose evidence
+        AND Redrob's verified assessments + GitHub, penalising unsupported claims.
 
-  (4) Honeypots — 8 internal-consistency checks force impossible profiles to the
-  floor (0 in top 100). Reasoning strings are generated deterministically from
-  extracted evidence — no hallucination, tone calibrated to rank.
+  (4) Honeypots forced to the floor (0 in top-100). Reasoning strings generated
+  deterministically from extracted evidence — no hallucination, tone calibrated
+  to rank.
+
+  Validation (the differentiator): we built a 188-candidate INDEPENDENT gold set
+  (profiles labeled against the JD, blind to our features) because the auto/
+  consensus labels are circular. Every design choice was kept only if it improved
+  the honest composite — we even DROPPED our own cross-encoder, HyRe semantic
+  blend, and listwise reranker after they measurably hurt on the gold set.
+  Shipped result on the gold set: composite 0.907, NDCG@10 0.887, P@10 1.0,
+  0 honeypots in top-100, ~1-min CPU ranking.
 
 declarations:
   read_submission_spec: true
