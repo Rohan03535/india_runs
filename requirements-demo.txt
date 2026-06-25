@@ -1,8 +1,9 @@
-# Optional dependencies for the interactive demo (app.py) and ablation extras.
-# NOT required to reproduce the submission CSV (see requirements.txt for that).
+# Deps for the interactive demo (app.py) on top of the core reproduction deps.
+# The demo is now pure-LTR (same pipeline as rank.py): it needs ONLY gradio extra
+# — no torch, no sentence-transformers, no GPU, no network.
 -r requirements.txt
 gradio>=4.44.0
-sentence-transformers>=3.0.0   # HyRe/semantic in the demo + ablation table
-rank-bm25>=0.2.2               # BM25 ablation baseline
-transformers>=4.44.0
-torch>=2.3.0
+
+# (Only the optional HyRe/cross-encoder ABLATION scripts in eval/ need
+#  sentence-transformers + torch; they are not required for the submission,
+#  reproduction, or the demo.)

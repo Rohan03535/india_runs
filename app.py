@@ -38,24 +38,28 @@ from src.jd_spec import parse_jd
 from src.authenticity import compute_authenticity
 from src.fit_report import build_fit_report, render_card
 
-ARTIFACTS = Path('./artifacts')
-_emb_model = _ltr_model = _lgb_model = None
+# Models live in artifacts/ (full build) or models/ (lightweight sandbox copy).
+MODEL_DIRS = [Path('./artifacts'), Path('./models')]
+_ltr_model = _lgb_model = None
+
+
+def _model_path(name):
+    for d in MODEL_DIRS:
+        if (d / name).exists():
+            return str(d / name)
+    return None
 
 
 def _load_models():
-    global _emb_model, _ltr_model, _lgb_model
-    if _emb_model is None and (ARTIFACTS / 'bge-small').exists():
-        try:
-            from sentence_transformers import SentenceTransformer
-            _emb_model = SentenceTransformer(str(ARTIFACTS / 'bge-small'), local_files_only=True)
-        except Exception:
-            pass
-    if _ltr_model is None and (ARTIFACTS / 'ltr_model.json').exists():
+    # Pure-LTR pipeline: the demo recomputes features live per candidate and only
+    # needs the small trained tree models — NO embeddings / torch / network.
+    global _ltr_model, _lgb_model
+    if _ltr_model is None and _model_path('ltr_model.json'):
         from src.ltr import load_ltr_model
-        _ltr_model = load_ltr_model(str(ARTIFACTS / 'ltr_model.json'))
-    if _lgb_model is None and (ARTIFACTS / 'lgb_model.txt').exists():
+        _ltr_model = load_ltr_model(_model_path('ltr_model.json'))
+    if _lgb_model is None and _model_path('lgb_model.txt'):
         from src.ltr import load_lgb_model
-        _lgb_model = load_lgb_model(str(ARTIFACTS / 'lgb_model.txt'))
+        _lgb_model = load_lgb_model(_model_path('lgb_model.txt'))
 
 
 def _cand_text(cand):
@@ -131,19 +135,11 @@ def rank_candidates(jd_text: str, jsonl_text: str):
             mn, mx = raw.min(), raw.max()
             ltr_n = (raw - mn) / (mx - mn) if mx > mn else np.full(n, 0.5)
 
-        # HyRe semantic match (profiles derived from THIS jd)
-        hyre_n = np.full(n, 0.5)
-        if _emb_model is not None:
-            allv = _emb_model.encode(spec.hyre_profiles + prose,
-                                     normalize_embeddings=True, convert_to_numpy=True)
-            k = len(spec.hyre_profiles)
-            cos = (allv[k:] @ allv[:k].T).max(axis=1)
-            mn, mx = cos.min(), cos.max()
-            hyre_n = (cos - mn) / (mx - mn) if mx > mn else np.full(n, 0.5)
-
-        # Pure LTR x gates — matches the shipped rank.py (HyRe/CE were validated to
-        # HURT on the honest gold set, so we don't blend them here either).
-        base = ltr_n if ltr_n is not None else (0.7 * ev + 0.3 * hyre_n)
+        # Pure LTR x gates — matches the shipped rank.py exactly (HyRe/CE were
+        # validated to HURT on the honest gold set, so the demo doesn't use them
+        # either — which also means NO embeddings/torch/network here).
+        hyre_n = np.full(n, 0.5)   # neutral placeholder for the reasoning signature
+        base = ltr_n if ltr_n is not None else ev
         combined = base * beh * loc * auth
         combined[hpf] = 0.0
 
