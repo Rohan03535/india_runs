@@ -29,10 +29,12 @@ app_file: app.py
 pinned: false
 ---
 
-# Redrob Candidate–JD Matching Engine (sandbox)
+# Redrob Candidate Discovery — Senior AI Engineer (sandbox)
 
-Paste **any** job description + candidate profiles (JSON Lines, ≤100) and get a
-ranked, explained shortlist with per-candidate recruiter scorecards.
+Paste candidate profiles (JSON Lines, ≤100) → ranked, explained shortlist with
+per-candidate recruiter scorecards. Pre-loaded with the released Senior AI
+Engineer JD + a 12-candidate sample (strong fits + keyword traps + a honeypot)
+so you can click **Rank** immediately.
 
 CPU-only, no network, no LLM calls. The engine reads each candidate's career
 *evidence* (not the self-reported skills), parses the JD into requirements +
@@ -40,8 +42,9 @@ disqualifiers + location policy, runs a LightGBM/XGBoost learning-to-rank model,
 and applies behavioral-availability, location-fit, and **authenticity / fraud**
 gates. Validated on an independent 188-candidate gold set: composite 0.907.
 
-Pre-loaded with the released Senior AI Engineer JD and a 12-candidate sample
-(strong fits + keyword traps + a honeypot) so you can click **Rank** immediately.
+The relevance model is specialised for AI/ML/search/ranking roles (this
+challenge). Editing the JD shows the JD-understanding + location/seniority gates
+adapt; for unrelated roles the ranking still reflects AI/ML fit.
 """
 
 REQUIREMENTS = """gradio>=4.44.0
@@ -68,11 +71,9 @@ CMD ["python", "app.py"]
 
 
 def main():
-    if SB.exists():
-        shutil.rmtree(SB)
-    (SB / 'src').mkdir(parents=True)
-    (SB / 'docs').mkdir(parents=True)
-    (SB / 'models').mkdir(parents=True)
+    # Overwrite in place (no rmtree — avoids Windows directory-handle locks).
+    for sub in ('src', 'docs', 'models'):
+        (SB / sub).mkdir(parents=True, exist_ok=True)
 
     shutil.copy('app.py', SB / 'app.py')
     for m in SRC_MODULES:

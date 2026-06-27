@@ -84,8 +84,14 @@ def understand_jd(jd_text: str) -> str:
           f"- **Must-haves:** {', '.join(s.must_haves) or '—'}",
           f"- **Nice-to-haves:** {', '.join(s.nice_to_haves) or '—'}",
           f"- **Hard disqualifiers detected:** {', '.join(dq) or '—'}",
-          f"- **Availability emphasis:** {s.behavioral_emphasis}×",
-          f"\n**Auto-generated ideal-candidate profile (HyRe query):**\n> {s.hyre_profiles[0]}"]
+          f"- **Availability emphasis:** {s.behavioral_emphasis}×"]
+    domain_buckets = {'ranking', 'retrieval', 'vector_db', 'embeddings', 'evaluation',
+                      'recsys', 'llm', 'ml'}
+    if not (set(s.must_haves) | set(s.nice_to_haves)) & domain_buckets:
+        md.append("\n> ⚠ **Note:** this JD is outside the engine's trained domain "
+                  "(AI/ML/search/ranking). The JD-understanding + location/seniority "
+                  "gates still apply, but the relevance ranking reflects AI/ML fit, "
+                  "not this role's domain.")
     return "\n".join(md)
 
 
@@ -212,15 +218,22 @@ SAMPLE = _load_sample()
 
 with gr.Blocks(title="Redrob Candidate-JD Matching Engine") as demo:
     gr.Markdown("""
-    # 🎯 Redrob Candidate–JD Matching Engine
-    A general recruiting-intelligence system: **paste any job description**, paste
-    candidate profiles, get a **ranked, explained shortlist**. The engine reads the
-    JD's *intent* (must-haves, disqualifiers, location/visa policy, seniority) and
-    the candidates' *career narrative* — not just keywords. CPU-only, no LLM calls.
+    # 🎯 Redrob Candidate Discovery — Senior AI Engineer
+    Ranks candidates for the challenge's **Senior AI Engineer** role: paste candidate
+    profiles → get a **ranked, explained shortlist** with per-candidate recruiter
+    scorecards. The engine reads each candidate's *career evidence* (not the
+    self-reported skills), parses the JD's intent (must-haves, disqualifiers,
+    location/visa policy, seniority), runs a LightGBM/XGBoost learning-to-rank model,
+    and applies behavioral-availability, location-fit, and **fraud/authenticity**
+    gates. CPU-only, no LLM calls. Validated on an independent gold set (composite 0.907).
+
+    *The relevance model is specialised for AI/ML/search/ranking roles (this challenge).
+    You can edit the JD to see the **JD-understanding** + location/seniority gates adapt;
+    for unrelated roles the ranking still reflects AI/ML fit.*
     """)
     with gr.Row():
         with gr.Column(scale=1):
-            jd = gr.Textbox(label="Job description (editable — try your own role)",
+            jd = gr.Textbox(label="Job description (editable — drives JD-understanding + gates)",
                             value=DEFAULT_JD, lines=14)
             jd_btn = gr.Button("🧠 Understand JD")
             jd_panel = gr.Markdown()
