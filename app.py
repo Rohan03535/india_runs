@@ -95,9 +95,19 @@ def understand_jd(jd_text: str) -> str:
     return "\n".join(md)
 
 
-def rank_candidates(jd_text: str, jsonl_text: str):
+def rank_candidates(jd_text: str, jsonl_text: str, upload=None):
     try:
         spec = parse_jd(jd_text) if jd_text.strip() else parse_jd(DEFAULT_JD)
+        # An uploaded .jsonl / .json file takes precedence over the pasted text,
+        # so reviewers can supply a candidate sample by upload OR paste (spec 10.5).
+        if upload is not None:
+            try:
+                fp = upload.name if hasattr(upload, 'name') else upload
+                raw = Path(fp).read_text(encoding='utf-8').strip()
+                jsonl_text = ('\n'.join(json.dumps(c) for c in json.loads(raw))
+                              if raw.startswith('[') else raw)
+            except Exception as e:
+                return f"Could not read uploaded file: {e}", "", "", None
         candidates = []
         for i, line in enumerate(jsonl_text.strip().split('\n')):
             line = line.strip()
@@ -106,9 +116,9 @@ def rank_candidates(jd_text: str, jsonl_text: str):
             try:
                 candidates.append(json.loads(line))
             except json.JSONDecodeError as e:
-                return f"Error parsing line {i+1}: {e}", "", ""
+                return f"Error parsing line {i+1}: {e}", "", "", None
         if not candidates:
-            return "No candidates found.", "", ""
+            return "No candidates found.", "", "", None
         candidates = candidates[:100]
         n = len(candidates)
         _load_models()
@@ -175,15 +185,23 @@ def rank_candidates(jd_text: str, jsonl_text: str):
         out = io.StringIO()
         w = csv.DictWriter(out, fieldnames=['candidate_id', 'rank', 'score', 'reasoning'])
         w.writeheader(); w.writerows(rows)
+        csv_str = out.getvalue()
+        # Write a downloadable ranked CSV (spec 10.5: "produce a ranked CSV").
+        # newline='' so the csv module's \r\n isn't doubled into \r\r\n on Windows
+        # (which would insert blank rows and fail the validator).
+        import tempfile
+        fpath = str(Path(tempfile.gettempdir()) / 'ranked_submission.csv')
+        with open(fpath, 'w', newline='', encoding='utf-8') as fh:
+            fh.write(csv_str)
         status = (f"✅ Ranked {n} candidates for: {spec.role_title} | "
                   f"signals: LTR ensemble × behavioral × location × authenticity gates | "
                   f"{int(hpf.sum())} honeypots filtered, "
                   f"{int((loc<1).sum())} location-penalised, "
                   f"{int((auth<0.8).sum())} flagged for unsupported claims")
-        return status, out.getvalue(), "\n\n".join(cards)
+        return status, csv_str, "\n\n".join(cards), fpath
     except Exception as e:
         import traceback
-        return f"Error: {e}\n{traceback.format_exc()[:600]}", "", ""
+        return f"Error: {e}\n{traceback.format_exc()[:600]}", "", "", None
 
 
 def _load_default_jd():
@@ -238,18 +256,22 @@ with gr.Blocks(title="Redrob Candidate-JD Matching Engine") as demo:
             jd_btn = gr.Button("🧠 Understand JD")
             jd_panel = gr.Markdown()
         with gr.Column(scale=1):
-            cands = gr.Textbox(label="Candidate profiles (JSON Lines, ≤100)",
-                               value=SAMPLE, lines=14,
+            cands = gr.Textbox(label="Candidate profiles (JSON Lines, ≤100) — paste, or upload below",
+                               value=SAMPLE, lines=11,
                                placeholder='{"candidate_id":"CAND_0000001","profile":{...},...}')
+            upload = gr.File(label="…or upload a candidates file (.jsonl / .json, ≤100)",
+                             file_types=['.jsonl', '.json', '.txt'])
             run = gr.Button("🚀 Rank candidates", variant="primary", size="lg")
             status = gr.Textbox(label="Status", lines=2)
+            csv_file = gr.File(label="⬇ Download ranked CSV (submission format)")
     gr.Markdown("### 🏆 Ranked shortlist with reasoning")
     cards = gr.Markdown()
     with gr.Accordion("Raw ranked CSV (submission format)", open=False):
         csv_out = gr.Textbox(lines=12)
 
     jd_btn.click(understand_jd, inputs=[jd], outputs=[jd_panel])
-    run.click(rank_candidates, inputs=[jd, cands], outputs=[status, csv_out, cards])
+    run.click(rank_candidates, inputs=[jd, cands, upload],
+              outputs=[status, csv_out, cards, csv_file])
 
 if __name__ == '__main__':
     demo.launch()
