@@ -2,6 +2,7 @@
 
 ### #1 · CAND_0011687 — Senior NLP Engineer @ Niramai
 **Verdict: STRONG FIT**  |  must-have coverage 3/7
+_Fit breakdown: 64% must-haves · 100% experience · 100% location · 100% availability · 100% authenticity_
 
 | Requirement | Tier | Status | Evidence |
 |---|---|---|---|
@@ -22,6 +23,7 @@
 
 ### #2 · CAND_0077337 — Staff Machine Learning Engineer @ Paytm
 **Verdict: STRONG FIT**  |  must-have coverage 4/7
+_Fit breakdown: 64% must-haves · 100% experience · 100% location · 100% availability · 100% authenticity_
 
 | Requirement | Tier | Status | Evidence |
 |---|---|---|---|
@@ -40,28 +42,9 @@
 - Availability: High — active & responsive
 - Authenticity: Verified — claims backed by evidence
 
-### #3 · CAND_0064326 — Search Engineer @ Sarvam AI
-**Verdict: STRONG FIT**  |  must-have coverage 2/7
-
-| Requirement | Tier | Status | Evidence |
-|---|---|---|---|
-| Embeddings / semantic search | must-have | ~ PARTIAL (d1) | Owned the ranking layer for an e-commerce search product, evolving it from a hand-tuned sc |
-| Evaluation framework (NDCG/MRR/MAP) | must-have | ✓ MET (d3) | Owned the offline-online correlation analysis that determined which offline metrics actual |
-| LLM / fine-tuning | must-have | ~ PARTIAL (d1) | Built the document ingestion pipeline (chunking, embedding via OpenAI embeddings, storing  |
-| Production engineering (Python) | must-have | ~ PARTIAL (d1) | Owned the ranking layer for an e-commerce search product, evolving it from a hand-tuned sc |
-| Learning-to-rank / ranking systems | must-have | ✓ MET (d2) | Owned the offline-online correlation analysis that determined which offline metrics actual |
-| Search / information retrieval | must-have | ✗ MISSING |  |
-| Vector DB / search infrastructure | must-have | ~ PARTIAL (d1) | Built the document ingestion pipeline (chunking, embedding via OpenAI embeddings, storing  |
-| Applied ML in production | nice-to-have | ~ PARTIAL (d1) |  |
-| Recommendation systems | nice-to-have | ✓ MET (d2) |  |
-
-- Seniority: 7.6 yrs vs JD 5-9 (in band)
-- Location: India-based
-- Availability: High — active & responsive
-- Authenticity: Verified — claims backed by evidence
-
-### #4 · CAND_0002025 — Senior AI Engineer @ Apple
+### #3 · CAND_0002025 — Senior AI Engineer @ Apple
 **Verdict: STRONG FIT**  |  must-have coverage 4/7
+_Fit breakdown: 71% must-haves · 100% experience · 100% location · 99% availability · 100% authenticity_
 
 | Requirement | Tier | Status | Evidence |
 |---|---|---|---|
@@ -80,8 +63,30 @@
 - Availability: High — active & responsive
 - Authenticity: Verified — claims backed by evidence
 
+### #4 · CAND_0064326 — Search Engineer @ Sarvam AI
+**Verdict: STRONG FIT**  |  must-have coverage 2/7
+_Fit breakdown: 57% must-haves · 100% experience · 100% location · 100% availability · 100% authenticity_
+
+| Requirement | Tier | Status | Evidence |
+|---|---|---|---|
+| Embeddings / semantic search | must-have | ~ PARTIAL (d1) | Owned the ranking layer for an e-commerce search product, evolving it from a hand-tuned sc |
+| Evaluation framework (NDCG/MRR/MAP) | must-have | ✓ MET (d3) | Owned the offline-online correlation analysis that determined which offline metrics actual |
+| LLM / fine-tuning | must-have | ~ PARTIAL (d1) | Built the document ingestion pipeline (chunking, embedding via OpenAI embeddings, storing  |
+| Production engineering (Python) | must-have | ~ PARTIAL (d1) | Owned the ranking layer for an e-commerce search product, evolving it from a hand-tuned sc |
+| Learning-to-rank / ranking systems | must-have | ✓ MET (d2) | Owned the offline-online correlation analysis that determined which offline metrics actual |
+| Search / information retrieval | must-have | ✗ MISSING |  |
+| Vector DB / search infrastructure | must-have | ~ PARTIAL (d1) | Built the document ingestion pipeline (chunking, embedding via OpenAI embeddings, storing  |
+| Applied ML in production | nice-to-have | ~ PARTIAL (d1) |  |
+| Recommendation systems | nice-to-have | ✓ MET (d2) |  |
+
+- Seniority: 7.6 yrs vs JD 5-9 (in band)
+- Location: India-based
+- Availability: High — active & responsive
+- Authenticity: Verified — claims backed by evidence
+
 ### #5 · CAND_0018499 — Senior Machine Learning Engineer @ Zomato
 **Verdict: STRONG FIT**  |  must-have coverage 4/7
+_Fit breakdown: 79% must-haves · 100% experience · 100% location · 89% availability · 100% authenticity_
 
 | Requirement | Tier | Status | Evidence |
 |---|---|---|---|
@@ -102,6 +107,7 @@
 
 ### #6 · CAND_0046064 — Senior NLP Engineer @ Salesforce
 **Verdict: STRONG FIT**  |  must-have coverage 4/7
+_Fit breakdown: 79% must-haves · 100% experience · 100% location · 85% availability · 100% authenticity_
 
 | Requirement | Tier | Status | Evidence |
 |---|---|---|---|
@@ -120,28 +126,9 @@
 - Availability: High — active & responsive
 - Authenticity: Verified — claims backed by evidence
 
-### #7 · CAND_0000031 — Recommendation Systems Engineer @ Swiggy
-**Verdict: FIT WITH GAPS**  |  must-have coverage 2/7
-
-| Requirement | Tier | Status | Evidence |
-|---|---|---|---|
-| Embeddings / semantic search | must-have | ~ PARTIAL (d1) | Trained and shipped multiple ranking models for our product's discovery feed using XGBoost |
-| Evaluation framework (NDCG/MRR/MAP) | must-have | ✓ MET (d2) | Owned the offline-online correlation analysis that determined which offline metrics actual |
-| LLM / fine-tuning | must-have | ✗ MISSING |  |
-| Production engineering (Python) | must-have | ~ PARTIAL (d1) | Worked closely with PMs to define the optimization target (click-through vs |
-| Learning-to-rank / ranking systems | must-have | ✓ MET (d2) | Trained and shipped multiple ranking models for our product's discovery feed using XGBoost |
-| Search / information retrieval | must-have | ✗ MISSING |  |
-| Vector DB / search infrastructure | must-have | ✗ MISSING |  |
-| Applied ML in production | nice-to-have | ~ PARTIAL (d1) |  |
-| Recommendation systems | nice-to-have | ✓ MET (d2) |  |
-
-- Seniority: 6.0 yrs vs JD 5-9 (in band)
-- Location: India-based
-- Availability: High — active & responsive
-- Authenticity: Verified — claims backed by evidence
-
-### #8 · CAND_0088025 — Staff Machine Learning Engineer @ Yellow.ai
+### #7 · CAND_0088025 — Staff Machine Learning Engineer @ Yellow.ai
 **Verdict: STRONG FIT**  |  must-have coverage 3/7
+_Fit breakdown: 64% must-haves · 100% experience · 100% location · 85% availability · 100% authenticity_
 
 | Requirement | Tier | Status | Evidence |
 |---|---|---|---|
@@ -160,8 +147,30 @@
 - Availability: High — active & responsive
 - Authenticity: Verified — claims backed by evidence
 
+### #8 · CAND_0000031 — Recommendation Systems Engineer @ Swiggy
+**Verdict: FIT WITH GAPS**  |  must-have coverage 2/7
+_Fit breakdown: 43% must-haves · 100% experience · 100% location · 81% availability · 100% authenticity_
+
+| Requirement | Tier | Status | Evidence |
+|---|---|---|---|
+| Embeddings / semantic search | must-have | ~ PARTIAL (d1) | Trained and shipped multiple ranking models for our product's discovery feed using XGBoost |
+| Evaluation framework (NDCG/MRR/MAP) | must-have | ✓ MET (d2) | Owned the offline-online correlation analysis that determined which offline metrics actual |
+| LLM / fine-tuning | must-have | ✗ MISSING |  |
+| Production engineering (Python) | must-have | ~ PARTIAL (d1) | Worked closely with PMs to define the optimization target (click-through vs |
+| Learning-to-rank / ranking systems | must-have | ✓ MET (d2) | Trained and shipped multiple ranking models for our product's discovery feed using XGBoost |
+| Search / information retrieval | must-have | ✗ MISSING |  |
+| Vector DB / search infrastructure | must-have | ✗ MISSING |  |
+| Applied ML in production | nice-to-have | ~ PARTIAL (d1) |  |
+| Recommendation systems | nice-to-have | ✓ MET (d2) |  |
+
+- Seniority: 6.0 yrs vs JD 5-9 (in band)
+- Location: India-based
+- Availability: High — active & responsive
+- Authenticity: Verified — claims backed by evidence
+
 ### #9 · CAND_0071974 — Senior AI Engineer @ Netflix
 **Verdict: STRONG FIT**  |  must-have coverage 3/7
+_Fit breakdown: 64% must-haves · 100% experience · 100% location · 81% availability · 100% authenticity_
 
 | Requirement | Tier | Status | Evidence |
 |---|---|---|---|
@@ -182,6 +191,7 @@
 
 ### #10 · CAND_0044222 — AI Engineer @ PolicyBazaar
 **Verdict: STRONG FIT**  |  must-have coverage 2/7
+_Fit breakdown: 57% must-haves · 100% experience · 100% location · 78% availability · 100% authenticity_
 
 | Requirement | Tier | Status | Evidence |
 |---|---|---|---|

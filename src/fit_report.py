@@ -127,6 +127,21 @@ def build_fit_report(candidate, feats, jd_spec, behavioral_mult, authenticity,
     else:
         verdict = "WEAK / FILLER"
 
+    # ---- quantified fit breakdown (recruiter-facing %s) ----
+    loc_mult = jd_spec.location_mult(in_india, relo, feats.get('in_target_city', False))
+    if sen_ok:
+        exp_fit = 100
+    else:
+        gap = (jd_spec.yoe_min - yoe) if yoe < jd_spec.yoe_min else (yoe - jd_spec.yoe_max)
+        exp_fit = max(0, int(100 - 18 * gap))
+    scores = {
+        'must_have_coverage_pct': int(round(100 * ratio)),
+        'experience_fit_pct': exp_fit,
+        'location_fit_pct': int(round(100 * loc_mult)),
+        'availability_pct': int(round(100 * max(0.0, min(1.0, (behavioral_mult - 0.3) / 1.1)))),
+        'authenticity_pct': int(round(100 * authenticity['authenticity_score'])),
+    }
+
     return {
         'candidate_id': candidate.get('candidate_id'),
         'rank': rank_pos,
@@ -134,6 +149,7 @@ def build_fit_report(candidate, feats, jd_spec, behavioral_mult, authenticity,
         'company': prof.get('current_company'),
         'verdict': verdict,
         'must_have_coverage': must_cov,
+        'scores': scores,
         'requirements': reqs,
         'disqualifiers': disqualifiers,
         'seniority': seniority,
@@ -147,7 +163,14 @@ def render_card(rep) -> str:
     """Render a fit report dict as a readable markdown scorecard."""
     icon = {'MET': '✓', 'PARTIAL': '~', 'MISSING': '✗'}
     head = f"### {('#'+str(rep['rank'])+' · ') if rep['rank'] else ''}{rep['candidate_id']} — {rep['title']} @ {rep['company']}"
-    lines = [head, f"**Verdict: {rep['verdict']}**  |  must-have coverage {rep['must_have_coverage']}", "",
+    s = rep.get('scores', {})
+    breakdown = (f"{s.get('must_have_coverage_pct',0)}% must-haves · "
+                 f"{s.get('experience_fit_pct',0)}% experience · "
+                 f"{s.get('location_fit_pct',0)}% location · "
+                 f"{s.get('availability_pct',0)}% availability · "
+                 f"{s.get('authenticity_pct',0)}% authenticity") if s else ""
+    lines = [head, f"**Verdict: {rep['verdict']}**  |  must-have coverage {rep['must_have_coverage']}",
+             (f"_Fit breakdown: {breakdown}_" if breakdown else ""), "",
              "| Requirement | Tier | Status | Evidence |", "|---|---|---|---|"]
     for r in rep['requirements']:
         lines.append(f"| {r['requirement']} | {r['tier']} | {icon.get(r['status'],'?')} {r['status']}"
