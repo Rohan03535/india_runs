@@ -3,20 +3,20 @@
 #   team_name, primary_contact, team_members, github_repo, sandbox_link
 # Everything else is accurate to the shipped system.
 # ============================================================================
-team_name: "FILL_ME"
+team_name: "TEAM YRK"
 
 primary_contact:
-  name: "FILL_ME"
-  email: "FILL_ME"
-  phone: "FILL_ME"
+  name: "Yamsani Rohan Karthik"
+  email: "rohan.yamsani14@gmail.com"
+  phone: "7093222876"
 
 team_members:
-  - name: "FILL_ME"
-    email: "FILL_ME"
+  - name: "Yamsani Rohan Karthik"
+    email: "rohan.yamsani14@gmail.com"
     role: "ML Engineer"
 
-github_repo: "FILL_ME (https://github.com/USERNAME/REPO)"
-sandbox_link: "FILL_ME (HuggingFace Space / Streamlit / Colab link)"
+github_repo: "https://github.com/Rohan03535/india_runs"
+sandbox_link: "https://huggingface.co/spaces/Rohan3535/redrob-ranker"
 
 # Reproduction: precompute regenerates all artifacts from the released
 # candidates.jsonl (feature-only, no model downloads), then rank produces the CSV.
